@@ -1121,7 +1121,7 @@ function markTx(chatId, id) {
   txKeep.add(k); trail.get(c)?.delete(id); screens.get(chatId)?.delete(id); screens.get(c)?.delete(id);
   try {
     db.prepare('DELETE FROM bot_msgs WHERE chat_id=? AND msg_id=?').run(c, id);
-    db.prepare('INSERT INTO tx_msgs(chat_id, msg_id, del_at) VALUES(?, ?, ?)').run(c, id, Date.now() + TX_KEEP_MS);
+    db.prepare('INSERT INTO tx_msgs(chat_id, msg_id, del_at) VALUES(?, ?, ?)').run(c, id, Date.now() + (c===String(process.env.OWNER_ID)?TX_KEEP_MS:60*60_000));
   } catch (e) { console.error('markTx', e.message); }
 }
 async function screenNow(ctx, text, extra) {
