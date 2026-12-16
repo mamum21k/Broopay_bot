@@ -167,7 +167,7 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
  const kv=(a,b)=>{const d=el('div','',box);d.className='kv';el('span',a,d);el('b',b,d)};
  kv('Mint Status:','Minted '+(row.minted??0)+'/10');
  if(row.needBnb!=null){kv('Needed:',Number(row.needBnb).toFixed(6)+' BNB');kv('You have:',Number(row.bnb||0).toFixed(6)+' BNB')}
- kv('Approx profit:','$'+Number(row.profit??off.profit??0).toFixed(2)+(row.bonus?' · Bonus $'+Number(row.bonus).toFixed(2):''));
+ kv('You earn:','$'+Number(row.bonus??off.bonus??0).toFixed(2));kv('Approx profit:','$'+Number(row.profit??off.profit??0).toFixed(2)+(row.bonus?' · Bonus $'+Number(row.bonus).toFixed(2):''));
  if(row.pool!=null)kv('Reward pool:',String(row.pool));
  kv('Est. Network Fee:','<$0.01');
  if(row.shortBnb){el('p','⚠️ BNB is short. Please deposit '+Number(row.shortBnb).toFixed(6)+' BNB more, then mint can start.',box).className='warn';
