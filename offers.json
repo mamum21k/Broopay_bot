@@ -1,0 +1,21 @@
+[
+  {
+    "id": "yibin",
+    "title": "YiBin Phase 2 Mint (10 shares)",
+    "description": "Binance Agent ID (.ai) ওয়ালেট দিয়ে ১০ শেয়ার মিন্ট করে সাথে সাথে PancakeSwap এ সেল। Pool: 10.6 BNB। Sell tax 1%।",
+    "reward": "মিন্ট খরচ ফেরত + বোনাস (আনুমানিক সেল 0.0041 BNB)",
+    "bonus": 0,
+    "slotsTotal": 500,
+    "slotsTaken": 0,
+    "mintTotal": 10,
+    "minted": 0,
+    "costBnb": "0.00394",
+    "costUsd": "1.77",
+    "link": "https://yibin.app/?ref=0x1909610083556D1177805Eaf125AC22825FD94Dc",
+    "active": true,
+    "job": "yibin",
+    "rewardEn": "Mint cost back + bonus (est. sell 0.0041 BNB)",
+    "bonusEn": "Referral bonus system live (auto payout)",
+    "profitUsd": 0.07
+  }
+]

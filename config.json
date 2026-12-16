@@ -1,0 +1,17 @@
+{
+  "mint_only": {
+    "title": "শুধু মিন্ট",
+    "steps": [
+      { "name": "মিন্ট", "to": "0xMINT_CONTRACT", "fn": "mint(uint256)", "args": ["1"], "bnb": "0.015" }
+    ]
+  },
+  "full": {
+    "title": "মিন্ট + সেল + ক্লেম",
+    "steps": [
+      { "name": "মিন্ট", "to": "0xMINT_CONTRACT", "fn": "mint(uint256)", "args": ["1"], "bnb": "0.015" },
+      { "name": "অ্যাপ্রুভ", "to": "0xTOKEN", "fn": "approve(address,uint256)", "args": ["0xSELL_CONTRACT", "{balance:0xTOKEN}"] },
+      { "name": "সেল", "to": "0xSELL_CONTRACT", "fn": "sell(address,uint256,uint256)", "args": ["0xTOKEN", "{balance:0xTOKEN}", "MIN_OUT"] },
+      { "name": "ক্লেম", "to": "0xCLAIM_CONTRACT", "fn": "claim()", "args": [] }
+    ]
+  }
+}

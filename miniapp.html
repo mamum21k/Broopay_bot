@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;padding:12px 12px 80px;background:#0b0e11;color:#eee;font:14px system-ui}
+.c{background:#181f2c;border-radius:14px;padding:14px;margin-bottom:12px}
+button{width:100%;box-sizing:border-box;padding:12px;margin-top:8px;border:0;border-radius:10px;font:inherit;background:#f0b90b;color:#111;font-weight:700}
+button:disabled{opacity:.45}img{display:block;width:240px;margin:12px auto;border-radius:10px;background:#fff}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#181f2c}
+nav button{margin:0;background:none;color:#888;border-radius:0}nav button.on{color:#f0b90b}
+section{display:none}section.on{display:block}.muted{color:#9aa4b2}
+</style>
+<section id="home" class="on"><div class="c"><b>👛 My Wallets</b><div id="wallets"><p class="muted">Loading…</p></div>
+<button id="connectBtn">🔗 Connect Wallet</button>
+<div id="qrBox" hidden><img id="qrImg"><p>Scan this QR in Binance app, or tap below. It connects automatically, no code needed.</p>
+<button id="openBtn">📱 Open Binance App</button><p id="connSt" class="muted">Waiting for connection…</p></div></div></section>
+<section id="offers"><div id="offerList"><p class="muted">Loading…</p></div></section>
+<nav><button data-t="home" class="on">🏠 Home</button><button data-t="offers">🎁 Offers</button></nav>
+<script>
+const tg=Telegram.WebApp,$=id=>document.getElementById(id);tg.ready();tg.expand();
+let state=null,qrUrl=null,poll=null;
+async function api(p,body){const r=await fetch('/api/'+p,{method:'POST',headers:{'x-init-data':tg.initData,'content-type':'application/json'},body:JSON.stringify(body||{})});
+const j=await r.json();if(!r.ok)throw new Error(j.error||'Error');return j}
+const run=fn=>async()=>{try{await fn()}catch(e){tg.showAlert(e.message)}};
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+async function load(){state=await api('state');
+ const w=$('wallets');w.innerHTML='';
+ if(!state.wallets.length)el('p','No wallet connected.',w);
+ state.wallets.forEach((x,i)=>{const c=el('div','',w);el('b','Wallet '+(i+1)+(x.name?' · '+x.name:''),c);
+  el('p','✅ Connected · '+(x.bnb!=null?Number(x.bnb).toFixed(6)+' BNB':''),c);});
+ const o=$('offerList');o.innerHTML='';
+ if(!state.offers.length)el('p','No offers yet',o);
+ state.offers.forEach(off=>{const c=el('div','',o);c.className='c';el('b','🎁 '+off.title,c);
+  el('p','Approx profit $'+Number(off.profit||0).toFixed(2),c);
+  el('button','⚡ Auto Buy Sell',c).onclick=run(async()=>{await checkOffer(off,c)});});}
+async function checkOffer(off,card){
+ if(!state.wallets.length){tg.showAlert('Connect a wallet first.');return}
+ const r=await api('offer_check',{offerId:off.id});
+ r.rows.forEach((row,i)=>{const p=el('p','Wallet '+(i+1)+': '+(row.canMint?'✅ Ready':row.why||'Not eligible'),card);
+  if(row.canMint)el('button','✅ Confirm Mint + Sell Wallet '+(i+1),card).onclick=run(async()=>{
+   await api('mint',{offerId:off.id,slot:row.slot,address:row.address});
+   tg.showAlert('Minting started. Progress will come in bot chat.');});});}
+$('connectBtn').onclick=run(async()=>{$('connectBtn').disabled=true;
+ try{const q=await api('connect');qrUrl=q.url;$('qrImg').src=q.qr;$('qrBox').hidden=false;
+  clearInterval(poll);poll=setInterval(run(async()=>{const s=await api('connect_status');
+   if(s.status==='ok'){clearInterval(poll);$('qrBox').hidden=true;tg.showAlert('✅ Wallet connected');await load()}
+   else if(s.status==='failed'){clearInterval(poll);$('connSt').textContent='❌ '+(s.error||'Failed')}}),2000);}
+ finally{$('connectBtn').disabled=false}});
+$('openBtn').onclick=()=>{if(qrUrl)tg.openLink(qrUrl)};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=run(async()=>{
+ document.querySelectorAll('.on').forEach(e=>e.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on');await load()}));
+run(load)();
+</script>
