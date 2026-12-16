@@ -2,11 +2,11 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;padding:14px 14px 86px;background:#0d1117;color:#f2f5f3;font:14px system-ui}
-h2{margin:4px 0 12px;font-size:28px}.c{background:#171d26;border:1px solid #26303d;border-radius:16px;padding:16px;margin-bottom:12px;animation:fade .18s ease}
+body{margin:0;padding:14px 14px 86px;background:#0b1018;color:#f2f5f3;font:14px system-ui}
+h2{margin:4px 0 12px;font-size:28px}.c{background:linear-gradient(160deg,#18202c,#131a24);border:1px solid #2b3747;border-radius:20px;padding:18px;box-shadow:0 10px 28px rgba(0,0,0,.35);margin-bottom:12px;animation:fade .18s ease}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .big{font-size:30px;font-weight:800;margin:6px 0}.muted{color:#9aa4b2}.green{color:#a8e063}.warn{color:#ffd166}
-button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:12px;font:inherit;font-weight:800;background:#a8e063;color:#10200a;cursor:pointer;transition:transform .12s cubic-bezier(.34,1.56,.64,1),opacity .15s,box-shadow .12s}
+button{width:100%;padding:15px;margin-top:10px;border:0;border-radius:14px;font:inherit;font-weight:800;background:linear-gradient(90deg,#b8f06a,#8fe63f);box-shadow:0 6px 20px rgba(143,230,63,.25);color:#10200a;cursor:pointer;transition:transform .12s cubic-bezier(.34,1.56,.64,1),opacity .15s,box-shadow .12s}
 button:active{transform:scale(.94) translateY(2px);box-shadow:inset 0 3px 8px rgba(0,0,0,.35)}button:disabled{opacity:.4}button.ghost{background:#232c38;color:#f2f5f3}
 input,select{width:100%;padding:12px;margin-top:8px;border:1px solid #26303d;border-radius:12px;background:#0d1117;color:#eee;font:inherit}
 img{display:block;width:240px;margin:12px auto;border-radius:12px;background:#fff;padding:8px}
@@ -21,7 +21,7 @@ section{display:none}section.on{display:block;animation:fade .15s ease}.row{disp
 .panel{margin-top:12px;border-top:1px solid #26303d;padding-top:6px}
 .tok{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #202833}
 .pcts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pcts button{margin-top:8px;padding:10px 2px}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:9;padding:18px}#modal.on{display:flex}.mbox{background:#171d26;border:1px solid #26303d;border-radius:20px;padding:20px;width:100%;max-width:420px;animation:fade .18s}.bar{height:14px;background:#232c38;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#a8e063;border-radius:99px;transition:width .4s}.steps{margin:12px 0;line-height:1.9}</style>
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:9;padding:18px}#modal.on{display:flex}.mbox{background:#171d26;border:1px solid #26303d;border-radius:20px;padding:20px;width:100%;max-width:420px;animation:fade .18s}.bar{height:14px;background:#232c38;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#a8e063;border-radius:99px;transition:width .4s}.steps{margin:12px 0;line-height:1.9}.status{border-radius:16px;padding:16px;margin:14px 0}.status.bad{background:#2a1218;border:1px solid #5c2430}.status.good{background:#12251a;border:1px solid #275c3a}.status h3{margin:0 0 12px;font-size:28px}.status.bad h3{color:#ff6b6b}.status.good h3{color:#7ee787}.wpill{display:inline-block;background:#232c38;border-radius:10px;padding:7px 12px;color:#c7d0dc}.kv{display:flex;justify-content:space-between;padding:8px 0;color:#9aa4b2}.kv b{color:#f2f5f3}.shares{background:#3a2c12;color:#f5b942;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800;margin-left:8px}</style>
 <section id="home" class="on"><h2>🏠 Home</h2>
 <div class="c"><div class="muted">Portfolio · Bonus balance</div><div class="big" id="bal">$0.00</div><div class="muted" id="worked"></div></div>
 <div class="c"><div class="row"><b>👛 Binance Wallet</b><span class="pill" id="wCount"></span></div><div id="homeWallets"></div>
@@ -122,17 +122,17 @@ async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="mute
    const body={slot:x.slot,address:x.address,addr:sel.value,to:to.value.trim()};
    if(custom)body.amount=amt.value.trim();else body.pct=pct;
    const r=await api('transfer_token',body);jobProgress('↗️ Transfer',['Prepare','Send','Confirm'],r.job);})());}}
-function drawOffers(){const ol=$('offerList');ol.innerHTML='';
+function drawOffers(){const ol=$('offerList');ol.innerHTML='';const ov=()=>{const c=el('div','',ol);c.className='c';el('b','Offers Overview',c);el('p','How it works:',c).className='muted';el('p','1. Mint token →',c);el('p','2. Auto Sell executed instantly →',c);el('p','3. Profit credited to Wallet',c)};
  if(!state.offers.length){const c=el('div','',ol);c.className='c';el('p','No offers yet. New mint offers will appear here.',c).className='muted'}
- state.offers.forEach(off=>{const c=el('div','',ol);c.className='c';el('b','🎁 '+off.title,c);
+ state.offers.forEach(off=>{const c=el('div','',ol);c.className='c';const th=el('b','🎁 '+off.title,c);const sh=el('span','10 shares',th);sh.className='shares';
   el('p','Approx profit $'+Number(off.profit||0).toFixed(2)+' · Mint + auto sell inside this app',c).className='muted';
   const box=el('div','',c);
-  el('button','⚡ Auto Buy Sell',c).onclick=run(async()=>{
+  const ab=el('button','⚡ Auto Buy Sell',c);ab.onclick=run(async()=>{ab.remove();
    if(!state.wallets.length){tg.showAlert('Connect a wallet first.');go('wallet');return}
    if(state.wallets.length===1){await offerFlow(off,box,state.wallets[0]);return}
    box.innerHTML='';el('p','Which wallet do you want to use?',box);
    state.wallets.forEach((x,i)=>{const b=el('button','Wallet '+(i+1)+(x.name?' · '+x.name:''),box);b.className='ghost';
-    b.onclick=run(async()=>offerFlow(off,box,x));});});});}
+    b.onclick=run(async()=>offerFlow(off,box,x));});});ov()});}
 async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eligibility and live market…</p>';
  const r=await api('offer_check',{offerId:off.id});
  const row=r.rows.find(y=>y.slot===x.slot)||r.rows[0];box.innerHTML='';
@@ -140,17 +140,22 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
  const i=state.wallets.findIndex(y=>y.slot===row.slot);
  const back=()=>{const b=el('button','⬅️ Back',box);b.className='ghost';b.onclick=()=>drawOffers()};
  if(!row.eligible||!row.canMint&&!row.shortBnb){
-  const h=el('p','❌ Not eligible',box);h.style.cssText='color:#ff5c5c;font-size:28px;font-weight:800';
-  el('p','Wallet '+(i+1)+' · '+(row.why||'Already minted'),box);
+  const st=el('div','',box);st.className='status bad';el('h3','⚠️ Not eligible',st);
+  const wp=el('span','👛 Wallet '+(i+1)+' · '+(row.why||'Already minted'),st);wp.className='wpill';
+  const kv=(a,b)=>{const d=el('div','',box);d.className='kv';el('span',a,d);el('b',b,d)};
+  kv('Mint Status:','Completed ('+(row.minted??10)+'/10)');kv('Est. Network Fee:','<$0.01');
   if(row.unsold)el('button','🔁 Sell Again',box).onclick=()=>tg.showConfirm('Sell now?',yes=>yes&&run(async()=>{
    await api('sell',{offerId:off.id,slot:row.slot,address:row.address});
    tg.showAlert('Selling started. BNB will return to this wallet.');})());
   back();return}
- const h=el('p','✅ Eligible',box);h.style.cssText='color:#a8e063;font-size:28px;font-weight:800';
- el('p','Wallet '+(i+1)+' · Minted '+(row.minted??0)+'/10',box);
- if(row.needBnb!=null)el('p','Needed: '+Number(row.needBnb).toFixed(6)+' BNB · You have: '+Number(row.bnb||0).toFixed(6)+' BNB',box);
- el('p','Approx profit: $'+Number(row.profit??off.profit??0).toFixed(2)+(row.bonus?' · Bonus: $'+Number(row.bonus).toFixed(2):''),box).className='muted';
- if(row.pool!=null)el('p','Reward pool: '+row.pool,box).className='muted';
+ const st=el('div','',box);st.className='status good';el('h3','✅ Eligible',st);
+ const wp=el('span','👛 Wallet '+(i+1)+' · Ready to mint',st);wp.className='wpill';
+ const kv=(a,b)=>{const d=el('div','',box);d.className='kv';el('span',a,d);el('b',b,d)};
+ kv('Mint Status:','Minted '+(row.minted??0)+'/10');
+ if(row.needBnb!=null){kv('Needed:',Number(row.needBnb).toFixed(6)+' BNB');kv('You have:',Number(row.bnb||0).toFixed(6)+' BNB')}
+ kv('Approx profit:','$'+Number(row.profit??off.profit??0).toFixed(2)+(row.bonus?' · Bonus $'+Number(row.bonus).toFixed(2):''));
+ if(row.pool!=null)kv('Reward pool:',String(row.pool));
+ kv('Est. Network Fee:','<$0.01');
  if(row.shortBnb){el('p','⚠️ BNB is short. Please deposit '+Number(row.shortBnb).toFixed(6)+' BNB more, then mint can start.',box).className='warn';
   const b=el('button','✅ Confirm Auto Buy Sell',box);b.disabled=true;back();return}
  el('p','✅ Balance OK',box).className='green';
