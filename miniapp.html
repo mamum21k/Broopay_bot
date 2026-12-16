@@ -62,7 +62,7 @@ input{background:#0b111b;border-color:#263242;border-radius:12px}
 const tg=Telegram.WebApp,$=id=>document.getElementById(id);tg.ready();tg.expand();
 let state=null,qrUrl=null,poll=null,loadedAt=0;
 async function api(p,body){const r=await fetch('/api/'+p,{method:'POST',headers:{'x-init-data':tg.initData,'content-type':'application/json'},body:JSON.stringify(body||{})});
-const j=await r.json().catch(()=>null);if(!r.ok||!j){document.getElementById('maint').classList.add('on');setTimeout(()=>location.reload(),8000);throw new Error('Bot update চলছে, একটু অপেক্ষা করো।')}document.getElementById('maint').classList.remove('on');return j}
+const j=await r.json().catch(()=>null);if(r.status>=500||!j){document.getElementById('maint').classList.add('on');setTimeout(()=>location.reload(),8000);throw new Error('Bot update চলছে, একটু অপেক্ষা করো।')}document.getElementById('maint').classList.remove('on');if(!r.ok)throw new Error(j.error||'Something went wrong. Please try again.');return j}
 const run=fn=>async()=>{try{await fn()}catch(e){tg.showAlert(e.message)}};
 function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 function go(t){document.querySelectorAll('section,nav button').forEach(e=>e.classList.remove('on'));
