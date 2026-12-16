@@ -6,8 +6,8 @@ body{margin:0;padding:14px 14px 86px;background:#0d1117;color:#f2f5f3;font:14px 
 h2{margin:4px 0 12px;font-size:20px}.c{background:#171d26;border:1px solid #26303d;border-radius:16px;padding:16px;margin-bottom:12px;animation:fade .18s ease}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .big{font-size:30px;font-weight:800;margin:6px 0}.muted{color:#9aa4b2}.green{color:#a8e063}.warn{color:#ffd166}
-button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:12px;font:inherit;font-weight:800;background:#a8e063;color:#10200a;cursor:pointer;transition:transform .08s,opacity .15s}
-button:active{transform:scale(.97)}button:disabled{opacity:.4}button.ghost{background:#232c38;color:#f2f5f3}
+button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:12px;font:inherit;font-weight:800;background:#a8e063;color:#10200a;cursor:pointer;transition:transform .12s cubic-bezier(.34,1.56,.64,1),opacity .15s,box-shadow .12s}
+button:active{transform:scale(.94) translateY(2px);box-shadow:inset 0 3px 8px rgba(0,0,0,.35)}button:disabled{opacity:.4}button.ghost{background:#232c38;color:#f2f5f3}
 input,select{width:100%;padding:12px;margin-top:8px;border:1px solid #26303d;border-radius:12px;background:#0d1117;color:#eee;font:inherit}
 img{display:block;width:240px;margin:12px auto;border-radius:12px;background:#fff;padding:8px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#121821;border-top:1px solid #26303d;padding:6px;z-index:5}
@@ -33,7 +33,16 @@ section{display:none}section.on{display:block;animation:fade .15s ease}.row{disp
 <button id="connectBtn">🔗 Connect Wallet</button>
 <div id="qrBox" hidden><img id="qrImg"><button id="openBtn">📱 Open Binance App</button><p id="connSt" class="muted">Waiting for connection…</p></div></div>
 <div id="walletList"></div></section>
-<nav><button data-t="home" class="on">🏠<br>Home</button><button data-t="offers">🎁<br>Offers</button><button data-t="wallet">👛<br>Wallet</button></nav>
+<section id="balance"><h2>💰 Balance</h2><div class="c"><div class="muted">Bonus balance</div><div class="big" id="bal2">$0.00</div>
+<div class="muted" id="worked2"></div><p class="muted">Minimum withdraw $0.20. After you confirm, admin approves and payment is sent.</p>
+<input id="wdAddr" placeholder="BSC / EVM address 0x…">
+<button id="wdBtn">📤 Withdraw</button><div id="wdHist"></div></div></section>
+<section id="manage"><h2>⚙️ Manage</h2><div id="manageList"></div>
+<div class="c"><b>➕ Add Offer</b><p class="muted">Paste link, contract, transaction hash, command or prompt with your referral. It will analyze shares, fee, pool and profit first.</p>
+<textarea id="offerInput" rows="5" style="width:100%;padding:12px;margin-top:8px;border:1px solid #26303d;border-radius:12px;background:#0d1117;color:#eee;font:inherit" placeholder="Link / contract / tx hash / command…"></textarea>
+<input id="offerBonus" placeholder="Bonus: 0.10 or 40% or 0">
+<button id="analyzeBtn">🔍 Analyze Offer</button><div id="analyzeOut"></div></div></section>
+<nav><button data-t="home" class="on">🏠<br>Home</button><button data-t="offers">🎁<br>Offers</button><button data-t="wallet">👛<br>Wallet</button><button data-t="balance">💰<br>Balance</button><button data-t="manage" id="manageBtn" hidden>⚙️<br>Manage</button></nav>
 <script>
 const tg=Telegram.WebApp,$=id=>document.getElementById(id);tg.ready();tg.expand();
 let state=null,qrUrl=null,poll=null,loadedAt=0;
@@ -47,7 +56,7 @@ if(Date.now()-loadedAt>15000)run(load)()}
 async function load(force){if(!force&&state&&Date.now()-loadedAt<8000)return;loadedAt=Date.now();state=await api('state');draw()}
 function draw(){
  $('bal').textContent='$'+Number(state.balance||0).toFixed(2);
- $('worked').textContent=(state.worked||0)+' wallet(s) worked';
+ $('worked').textContent=(state.worked||0)+' wallet(s) worked';$('bal2').textContent='$'+Number(state.balance||0).toFixed(2);$('worked2').textContent=(state.worked||0)+' wallet(s) worked';$('manageBtn').hidden=!state.admin;drawHistory();if(state.admin)drawManage();
  $('wCount').textContent=state.wallets.length+' connected';
  const hw=$('homeWallets');hw.innerHTML='';
  if(!state.wallets.length)el('p','No wallet connected yet.',hw).className='muted';
@@ -132,6 +141,38 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
  el('button','✅ Confirm Auto Buy Sell',box).onclick=()=>tg.showConfirm('Start Auto Buy Sell?',yes=>yes&&run(async()=>{
   await api('mint',{offerId:off.id,slot:row.slot,address:row.address});
   tg.showAlert('Minting started. Progress will come in bot chat.');})());}
+
+function drawHistory(){const h=$('wdHist');h.innerHTML='';
+ (state.history||[]).forEach(w=>el('p','Withdraw $'+Number(w.amount).toFixed(2)+' · '+w.status,h).className='muted');}
+async function drawManage(){const r=await api('manage');const box=$('manageList');box.innerHTML='';
+ if(!r.offers.length)el('p','No offers yet.',box).className='muted';
+ r.offers.forEach(o=>{const c=el('div','',box);c.className='c';
+  el('b',o.title,c);
+  el('p',o.closed?'⛔ Closed':o.paused?'⏸ Paused':o.ownerOnly?'🧑‍💻 Test only':'🟢 Live',c).className='muted';
+  const row=el('div','',c);row.style.display='grid';row.style.gridTemplateColumns='1fr 1fr';row.style.gap='8px';
+  const act=(label,action,confirm)=>{const b=el('button',label,row);b.className='ghost';
+   b.onclick=()=>{const go2=run(async()=>{await api('manage_action',{id:o.id,action});await load(true)});
+    confirm?tg.showConfirm(confirm,yes=>yes&&go2()):go2()};};
+  if(o.paused||o.closed)act('▶️ Resume','resume');else act('⏸ Pause','pause');
+  act('⛔ Close','close','Close this offer for all users?');
+  act('🗑 Delete','delete','Delete permanently?');
+  const bn=el('button','🎁 Bonus',row);bn.className='ghost';
+  bn.onclick=run(async()=>{const v=prompt('Bonus: 0.10 or 40% or 0');if(v==null)return;
+   await api('manage_action',{id:o.id,action:'bonus',value:v});await load(true)});});}
+$('wdBtn').onclick=run(async()=>{const addr=$('wdAddr').value.trim();
+ if(!/^0x[a-fA-F0-9]{40}$/.test(addr)){tg.showAlert('Please enter a valid BSC / EVM address.');return}
+ tg.showConfirm('Withdraw $'+Number(state.balance||0).toFixed(2)+' to '+addr+'?',yes=>yes&&run(async()=>{
+  await api('withdraw',{address:addr});tg.showAlert('Withdraw request sent. Admin will approve it.');await load(true)})());});
+$('analyzeBtn').onclick=run(async()=>{const out=$('analyzeOut');out.innerHTML='<p class="muted">Analyzing…</p>';
+ const r=await api('analyze',{input:$('offerInput').value});out.innerHTML='';
+ const pre=el('pre',r.preview,out);pre.style.whiteSpace='pre-wrap';pre.style.font='12px system-ui';
+ if(r.bad){el('p','This offer cannot go live yet. Fix the problem above.',out).className='warn';return}
+ const pub=(label,testOnly)=>{const b=el('button',label,out);
+  b.onclick=()=>tg.showConfirm(label+'?',yes=>yes&&run(async()=>{
+   await api('publish',{draft:r.draft,bonus:$('offerBonus').value.trim(),testOnly});
+   tg.showAlert('Offer added.');await load(true)})());};
+ pub('🧑‍💻 Test only (only me)',true);pub('🚀 Go live for all',false);});
+
 $('connectBtn').onclick=run(async()=>{$('connectBtn').disabled=true;
  try{const q=await api('connect');qrUrl=q.url;$('qrImg').src=q.qr;$('qrBox').hidden=false;
   $('connSt').textContent='Waiting for connection…';

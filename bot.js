@@ -623,7 +623,7 @@ function installOfferAdmin(d) {
     } catch (e) { return ctx.reply('❌ ' + e.message); }
   });
 
-  return { readPool, poolLine: (pool, live = true) => liveHub.line(pool, null, live), startLive: (ctx, msg, o, lines, idx, kb, pool) => liveHub.start(ctx, msg, o, lines, idx, kb, pool, { readPool, sanitize }), analyze };
+  return { allOffers, writeJson, OFFERS_FILE, publish, previewText, readPool, poolLine: (pool, live = true) => liveHub.line(pool, null, live), startLive: (ctx, msg, o, lines, idx, kb, pool) => liveHub.start(ctx, msg, o, lines, idx, kb, pool, { readPool, sanitize }), analyze };
 }
 
 return { liveHub, installOfferAdmin };
@@ -2714,7 +2714,7 @@ async function apiState() {
     return w;
   }));
   const led = ledgerOf(u);
-  return {
+  return { admin: String(u)===String(OWNER_ID),
     balance: led.bonusUsd, worked: led.walletsWorked, minWithdraw: 0.2, wallets,
     offers: offers().filter(o => o.active !== false).map(o => ({ id: o.id, title: o.title, bonus: bonusFor(o.id), profit: o.profitUsd || 0 })),
     history: db.prepare('SELECT id, amount, status FROM withdraws WHERE uid=? ORDER BY id DESC LIMIT 10').all(u),
@@ -2992,10 +2992,38 @@ async function apiTransferToken(b){const {s,a,tok}=await findTok(b);
   return{hash,text:nice(amount,tok.dec)+' '+tok.sym+' sent'};}finally{busy.delete(k)}});
  return{job};}
 
+
+const adminOnly=()=>{if(String(uid())!==String(OWNER_ID))throw new Error('Admin only');};
+async function apiManage(){adminOnly();return{offers:offerAdmin.allOffers().map(o=>({id:o.id,title:o.title,active:o.active!==false,paused:!!o.paused,closed:!!o.closed,ownerOnly:!!o.ownerOnly,bonus:o.bonus,bonusPct:o.bonusPct,profit:o.profitUsd||0}))};}
+async function apiManageAction(b){adminOnly();const list=offerAdmin.allOffers();const i=list.findIndex(o=>o.id===b.id);
+ if(i<0)throw new Error('Offer not found.');
+ if(b.action==='delete')list.splice(i,1);
+ else if(b.action==='pause'){list[i].active=false;list[i].paused=true;delete list[i].closed;}
+ else if(b.action==='resume'){list[i].active=true;delete list[i].paused;delete list[i].closed;delete list[i].autoPaused;}
+ else if(b.action==='close'){list[i].active=false;list[i].closed=true;delete list[i].paused;}
+ else if(b.action==='bonus'){const v=String(b.value||'').trim();
+   if(v.endsWith('%')){list[i].bonusPct=Number(v.slice(0,-1));delete list[i].bonus;}
+   else{list[i].bonus=Number(v)||0;delete list[i].bonusPct;}}
+ else throw new Error('Unknown action.');
+ offerAdmin.writeJson(offerAdmin.OFFERS_FILE,list);return apiManage();}
+const apiDrafts=new Map();
+async function apiAnalyze(b){adminOnly();const x=await offerAdmin.analyze(String(b.input||''));
+ const id=Math.random().toString(36).slice(2,10);apiDrafts.set(id,x);
+ return{draft:id,preview:offerAdmin.previewText(x),bad:x.flags.some(f=>f.lvl==='bad'),
+  shares:x.shares||null,needBnb:x.needBnb||null,profitBnb:x.profitBnb??null,pool:x.poolFields||[]};}
+async function apiPublish(b){adminOnly();const x=apiDrafts.get(b.draft);
+ if(!x)throw new Error('Preview expired. Analyze again.');
+ if(x.flags.some(f=>f.lvl==='bad'))throw new Error('This offer has a serious problem, it cannot go live.');
+ const v=String(b.bonus||'').trim();
+ if(v.endsWith('%'))x.bonusPct=Number(v.slice(0,-1));else if(v)x.bonus=Number(v)||0;
+ const entry=offerAdmin.publish(x,!!b.testOnly);
+ if(x.bonusPct){const list=offerAdmin.allOffers();const o=list.find(z=>z.id===entry.id);o.bonusPct=x.bonusPct;delete o.bonus;offerAdmin.writeJson(offerAdmin.OFFERS_FILE,list);}
+ apiDrafts.delete(b.draft);return{offer:entry.id,title:entry.title};}
+
 const API = {
   state: apiState, connect: apiConnect, check: apiCheck, disconnect: apiDisconnect, transfer: apiTransfer,
   swap_quote: apiSwapQuote, swap: apiSwap, offer_check: apiOfferCheck, mint: apiMint, mint_all: apiMintAll,
-  sell: apiSell, withdraw: apiWithdraw, tokens: apiTokens, swap_best: apiSwapBest, transfer_token: apiTransferToken,
+  sell: apiSell, withdraw: apiWithdraw, tokens: apiTokens, manage: apiManage, manage_action: apiManageAction, analyze: apiAnalyze, publish: apiPublish, swap_best: apiSwapBest, transfer_token: apiTransferToken,
   connect_status: async () => { const st = apiConn.get(uid()); return st ? { status: st.status, error: st.error } : { status: 'none' }; },
   job: async b => { const j = apiJobs.get(String(b.id)); if (!j || j.u !== uid()) throw new Error('Job not found'); const { u, ...rest } = j; return rest; },
 };
