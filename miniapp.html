@@ -172,7 +172,7 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
  kv('Est. Network Fee:','<$0.01');
  if(row.shortBnb){el('p','⚠️ BNB is short. Please deposit '+Number(row.shortBnb).toFixed(6)+' BNB more, then mint can start.',box).className='warn';
   const b=el('button','✅ Confirm Auto Buy Sell',box);b.disabled=true;back();return}
- el('p','✅ Balance OK',box).className='green';
+ el('p','✅ Balance OK',box).className='green';el('p','⚠️ Price can move up or down. Keep a little extra BNB so mint does not fail.',box).className='warn';
  el('button',row.minted>0?'🔄 Try Again · Mint Remaining':'✅ Confirm Auto Buy Sell',box).onclick=()=>tg.showConfirm('Start Auto Buy Sell?',yes=>yes&&run(async()=>{
   await api('mint',{offerId:off.id,slot:row.slot,address:row.address});
   const set=progress('⚡ Auto Buy Sell',['Approve','Mint','Sell','BNB back to wallet']);let n=0;
