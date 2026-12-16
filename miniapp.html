@@ -139,16 +139,26 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
  const row=r.rows.find(y=>y.slot===x.slot)||r.rows[0];box.innerHTML='';
  if(!row){el('p','Wallet not found. Refresh and try again.',box).className='warn';return}
  const i=state.wallets.findIndex(y=>y.slot===row.slot);
- el('p','Wallet '+(i+1)+': '+(row.eligible?'✅ Eligible':'Not eligible'),box);
+ el('p','Wallet '+(i+1)+': '+(row.eligible?'✅ Eligible':'Not eligible')+(row.minted!=null?' · Minted '+row.minted+'/10':''),box);
  if(row.needBnb!=null)el('p','Needed: '+Number(row.needBnb).toFixed(6)+' BNB · You have: '+Number(row.bnb||0).toFixed(6)+' BNB',box).className='muted';
  el('p','Approx profit: $'+Number(row.profit??off.profit??0).toFixed(2)+(row.bonus?' · Bonus: $'+Number(row.bonus).toFixed(2):''),box).className='muted';
  if(row.shortBnb){el('p','BNB is short. Please deposit '+Number(row.shortBnb).toFixed(6)+' BNB more, then try again.',box).className='warn';
   const b=el('button','⚡ Auto Buy Sell',box);b.disabled=true;return}
- if(!row.canMint){el('p',row.why||'This wallet cannot mint this offer.',box).className='warn';return}
+ if(row.unsold){el('p','Tokens are still in this wallet. Sell them to get BNB back.',box).className='warn';
+  el('button','🔁 Sell Again',box).onclick=()=>tg.showConfirm('Sell now?',yes=>yes&&run(async()=>{
+   await api('sell',{offerId:off.id,slot:row.slot,address:row.address});
+   tg.showAlert('Selling started. BNB will return to this wallet.');})());}
+ if(!row.canMint){el('p',row.why||'This wallet cannot mint this offer.',box).className='warn';
+  if(row.minted>0&&row.minted<10)el('button','🔄 Try Again',box).onclick=run(async()=>offerFlow(off,box,x));
+  return}
  el('p',row.why||'',box).className='green';
- el('button','✅ Confirm Auto Buy Sell',box).onclick=()=>tg.showConfirm('Start Auto Buy Sell?',yes=>yes&&run(async()=>{
+ el('button',row.minted>0?'🔄 Try Again · Mint Remaining':'✅ Confirm Auto Buy Sell',box).onclick=()=>tg.showConfirm('Start Auto Buy Sell?',yes=>yes&&run(async()=>{
   await api('mint',{offerId:off.id,slot:row.slot,address:row.address});
-  tg.showAlert('Minting started. Progress will come in bot chat.');})());}
+  box.innerHTML='<p class="muted">Minting and selling… please wait.</p>';
+  let n=0;const iv=setInterval(run(async()=>{if(++n>36){clearInterval(iv);await offerFlow(off,box,x);return}
+   const r2=await api('offer_check',{offerId:off.id});const row2=r2.rows.find(y=>y.slot===row.slot);
+   if(row2)box.innerHTML='<p>Minted '+(row2.minted??0)+'/10'+(row2.unsold?' · Selling…':'')+'</p>';
+   if(row2&&!row2.canMint&&!row2.unsold){clearInterval(iv);await offerFlow(off,box,x)}}),5000);})());}
 
 function drawHistory(){const h=$('wdHist');h.innerHTML='';
  (state.history||[]).forEach(w=>el('p','Withdraw $'+Number(w.amount).toFixed(2)+' · '+w.status,h).className='muted');}
