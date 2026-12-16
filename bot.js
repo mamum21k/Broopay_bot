@@ -94,7 +94,7 @@ function installOfferAdmin(d) {
   const { bot, Markup, provider, OWNER_ID, DATA, humanError, BONUS_USD, OWNER_REFERRER, db,
     ownerWallet, saleIface, YIBIN_DEFAULT, BUFFER_USD = 0.10, sanitize = x => x, isMenuText = () => false,
     getAdminWallet = () => d.OWNER_REFERRER, setAdminWallet = () => {}, readAdmin = () => ({}), writeAdmin = () => {} } = d;
-  const OFFERS_FILE = path.resolve('offers.json'), CONFIG_FILE = path.resolve('config.json');
+  const OFFERS_FILE = process.env.DATA_DIR ? path.join(process.env.DATA_DIR,'offers.json') : path.resolve('offers.json'); try{if(process.env.DATA_DIR&&!fs.existsSync(OFFERS_FILE)&&fs.existsSync('offers.json')){fs.mkdirSync(process.env.DATA_DIR,{recursive:true});fs.copyFileSync('offers.json',OFFERS_FILE)}}catch{}; const CONFIG_FILE = path.resolve('config.json');
   const isOwner = ctx => String(ctx.from?.id) === String(OWNER_ID) && ctx.chat?.type === 'private';
 
   // ---- ফাইল ----
@@ -1453,7 +1453,7 @@ bot.action('connect', async ctx => {
 
 
 // অফার সিস্টেম: offers.json এ অফার যোগ হয়
-const offers = () => { try { const l = JSON.parse(fs.readFileSync('offers.json', 'utf8')); return Array.isArray(l) ? l.filter(o => !o.ownerOnly || String(uid()) === String(OWNER_ID)) : []; } catch { return []; } };
+const offers = () => { try { const l = JSON.parse(fs.readFileSync(process.env.DATA_DIR?path.join(process.env.DATA_DIR,'offers.json'):'offers.json', 'utf8')); return Array.isArray(l) ? l.filter(o => !o.ownerOnly || String(uid()) === String(OWNER_ID)) : []; } catch { return []; } };
 const offerCtx = new AsyncLocalStorage();
 function withOffer(id, fn) {
   const o = offers().find(x => x.id === id);
