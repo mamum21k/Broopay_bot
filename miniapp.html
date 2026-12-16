@@ -21,7 +21,7 @@ section{display:none}section.on{display:block;animation:fade .15s ease}.row{disp
 .panel{margin-top:12px;border-top:1px solid #26303d;padding-top:6px}
 .tok{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #202833}
 .pcts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pcts button{margin-top:8px;padding:10px 2px}
-</style>
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:9;padding:18px}#modal.on{display:flex}.mbox{background:#171d26;border:1px solid #26303d;border-radius:20px;padding:20px;width:100%;max-width:420px;animation:fade .18s}.bar{height:14px;background:#232c38;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#a8e063;border-radius:99px;transition:width .4s}.steps{margin:12px 0;line-height:1.9}</style>
 <section id="home" class="on"><h2>🏠 Home</h2>
 <div class="c"><div class="muted">Portfolio · Bonus balance</div><div class="big" id="bal">$0.00</div><div class="muted" id="worked"></div></div>
 <div class="c"><div class="row"><b>👛 Binance Wallet</b><span class="pill" id="wCount"></span></div><div id="homeWallets"></div>
@@ -42,6 +42,7 @@ section{display:none}section.on{display:block;animation:fade .15s ease}.row{disp
 <textarea id="offerInput" rows="5" style="width:100%;padding:12px;margin-top:8px;border:1px solid #26303d;border-radius:12px;background:#0d1117;color:#eee;font:inherit" placeholder="Link / contract / tx hash / command…"></textarea>
 <input id="offerBonus" placeholder="Bonus: 0.10 or 40% or 0">
 <button id="analyzeBtn">🔍 Analyze Offer</button><div id="analyzeOut"></div></div></section>
+<div id="modal"><div class="mbox"><b id="mTitle"></b><p class="big" id="mPct">0%</p><div class="bar"><i id="mBar"></i></div><div class="steps" id="mSteps"></div><p id="mResult"></p><button id="mClose" class="ghost" hidden>Close</button></div></div>
 <nav><button data-t="home" class="on">🏠<br>Home</button><button data-t="offers">🎁<br>Offers</button><button data-t="wallet">👛<br>Wallet</button><button data-t="balance">💰<br>Balance</button><button data-t="manage" id="manageBtn" hidden>⚙️<br>Manage</button></nav>
 <script>
 const tg=Telegram.WebApp,$=id=>document.getElementById(id);tg.ready();tg.expand();
@@ -103,8 +104,7 @@ async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="mute
    const q=await api('swap_best',{slot:x.slot,address:x.address,addr:sel.value,pct,quoteOnly:true});
    out.textContent='Best: '+q.venue+' · '+q.amount+' '+q.sym+' → ≈ '+Number(q.out).toFixed(q.dst==='BNB'?6:4)+' '+q.dst+' · Fee ≈ $'+Number(q.fee).toFixed(4);});
   el('button','✅ Confirm Swap',p).onclick=()=>tg.showConfirm('Swap '+pct+'% now?',yes=>yes&&run(async()=>{
-   await api('swap_best',{slot:x.slot,address:x.address,addr:sel.value,pct});
-   tg.showAlert('Swap started. Result will come in bot chat.');})());
+   const r=await api('swap_best',{slot:x.slot,address:x.address,addr:sel.value,pct});jobProgress('🔄 Swap',['Approve','Swap','Confirm'],r.job);})());
  }else{
   const dest=el('select','',p);
   const o0=el('option','Connected wallet / manual address',dest);o0.value='';
@@ -121,8 +121,7 @@ async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="mute
   el('button','✅ Confirm Transfer',p).onclick=()=>tg.showConfirm('Transfer now?',yes=>yes&&run(async()=>{
    const body={slot:x.slot,address:x.address,addr:sel.value,to:to.value.trim()};
    if(custom)body.amount=amt.value.trim();else body.pct=pct;
-   await api('transfer_token',body);
-   tg.showAlert('Transfer started. Result will come in bot chat.');})());}}
+   const r=await api('transfer_token',body);jobProgress('↗️ Transfer',['Prepare','Send','Confirm'],r.job);})());}}
 function drawOffers(){const ol=$('offerList');ol.innerHTML='';
  if(!state.offers.length){const c=el('div','',ol);c.className='c';el('p','No offers yet. New mint offers will appear here.',c).className='muted'}
  state.offers.forEach(off=>{const c=el('div','',ol);c.className='c';el('b','🎁 '+off.title,c);
@@ -134,31 +133,48 @@ function drawOffers(){const ol=$('offerList');ol.innerHTML='';
    box.innerHTML='';el('p','Which wallet do you want to use?',box);
    state.wallets.forEach((x,i)=>{const b=el('button','Wallet '+(i+1)+(x.name?' · '+x.name:''),box);b.className='ghost';
     b.onclick=run(async()=>offerFlow(off,box,x));});});});}
-async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eligibility and market…</p>';
+async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eligibility and live market…</p>';
  const r=await api('offer_check',{offerId:off.id});
  const row=r.rows.find(y=>y.slot===x.slot)||r.rows[0];box.innerHTML='';
  if(!row){el('p','Wallet not found. Refresh and try again.',box).className='warn';return}
  const i=state.wallets.findIndex(y=>y.slot===row.slot);
- el('p','Wallet '+(i+1)+': '+(row.eligible?'✅ Eligible':'Not eligible')+(row.minted!=null?' · Minted '+row.minted+'/10':''),box);
- if(row.needBnb!=null)el('p','Needed: '+Number(row.needBnb).toFixed(6)+' BNB · You have: '+Number(row.bnb||0).toFixed(6)+' BNB',box).className='muted';
- el('p','Approx profit: $'+Number(row.profit??off.profit??0).toFixed(2)+(row.bonus?' · Bonus: $'+Number(row.bonus).toFixed(2):''),box).className='muted';
- if(row.shortBnb){el('p','BNB is short. Please deposit '+Number(row.shortBnb).toFixed(6)+' BNB more, then try again.',box).className='warn';
-  const b=el('button','⚡ Auto Buy Sell',box);b.disabled=true;return}
- if(row.unsold){el('p','Tokens are still in this wallet. Sell them to get BNB back.',box).className='warn';
-  el('button','🔁 Sell Again',box).onclick=()=>tg.showConfirm('Sell now?',yes=>yes&&run(async()=>{
+ const back=()=>{const b=el('button','⬅️ Back',box);b.className='ghost';b.onclick=()=>drawOffers()};
+ if(!row.eligible||!row.canMint&&!row.shortBnb){
+  const h=el('p','❌ Not eligible',box);h.style.cssText='color:#ff5c5c;font-size:20px;font-weight:800';
+  el('p','Wallet '+(i+1)+' · '+(row.why||'Already minted'),box);
+  if(row.unsold)el('button','🔁 Sell Again',box).onclick=()=>tg.showConfirm('Sell now?',yes=>yes&&run(async()=>{
    await api('sell',{offerId:off.id,slot:row.slot,address:row.address});
-   tg.showAlert('Selling started. BNB will return to this wallet.');})());}
- if(!row.canMint){el('p',row.why||'This wallet cannot mint this offer.',box).className='warn';
-  if(row.minted>0&&row.minted<10)el('button','🔄 Try Again',box).onclick=run(async()=>offerFlow(off,box,x));
-  return}
- el('p',row.why||'',box).className='green';
+   tg.showAlert('Selling started. BNB will return to this wallet.');})());
+  back();return}
+ const h=el('p','✅ Eligible',box);h.style.cssText='color:#a8e063;font-size:20px;font-weight:800';
+ el('p','Wallet '+(i+1)+' · Minted '+(row.minted??0)+'/10',box);
+ if(row.needBnb!=null)el('p','Needed: '+Number(row.needBnb).toFixed(6)+' BNB · You have: '+Number(row.bnb||0).toFixed(6)+' BNB',box);
+ el('p','Approx profit: $'+Number(row.profit??off.profit??0).toFixed(2)+(row.bonus?' · Bonus: $'+Number(row.bonus).toFixed(2):''),box).className='muted';
+ if(row.pool!=null)el('p','Reward pool: '+row.pool,box).className='muted';
+ if(row.shortBnb){el('p','⚠️ BNB is short. Please deposit '+Number(row.shortBnb).toFixed(6)+' BNB more, then mint can start.',box).className='warn';
+  const b=el('button','✅ Confirm Auto Buy Sell',box);b.disabled=true;back();return}
+ el('p','✅ Balance OK',box).className='green';
  el('button',row.minted>0?'🔄 Try Again · Mint Remaining':'✅ Confirm Auto Buy Sell',box).onclick=()=>tg.showConfirm('Start Auto Buy Sell?',yes=>yes&&run(async()=>{
   await api('mint',{offerId:off.id,slot:row.slot,address:row.address});
-  box.innerHTML='<p class="muted">Minting and selling… please wait.</p>';
-  let n=0;const iv=setInterval(run(async()=>{if(++n>36){clearInterval(iv);await offerFlow(off,box,x);return}
+  const set=progress('⚡ Auto Buy Sell',['Approve','Mint','Sell','BNB back to wallet']);let n=0;
+  const iv=setInterval(run(async()=>{if(++n>36){clearInterval(iv);set(90,2,'Still working. Check bot chat.');return}
    const r2=await api('offer_check',{offerId:off.id});const row2=r2.rows.find(y=>y.slot===row.slot);
-   if(row2)box.innerHTML='<p>Minted '+(row2.minted??0)+'/10'+(row2.unsold?' · Selling…':'')+'</p>';
-   if(row2&&!row2.canMint&&!row2.unsold){clearInterval(iv);await offerFlow(off,box,x)}}),5000);})());}
+   if(row2)set(Math.min(95,10+((row2.minted||0)/10)*80),row2.unsold?2:1);
+   if(row2&&!row2.canMint&&!row2.unsold){clearInterval(iv);set(100,4,'Mint successful. Transaction ID is in bot chat.');await load(true)}}),5000);})());
+ back();}
+function progress(title,steps){$('modal').classList.add('on');$('mTitle').textContent=title;$('mClose').hidden=true;$('mResult').textContent='';
+ const set=(pct,done,result)=>{$('mPct').textContent=pct+'%';$('mBar').style.width=pct+'%';
+  $('mSteps').innerHTML=steps.map((x,i)=>'<div>'+(i<done?'✅':i===done?'⏳':'⬜')+' '+x+'</div>').join('');
+  if(result){$('mResult').textContent=result;$('mClose').hidden=false}};
+ set(10,0);return set}
+$('mClose').onclick=()=>$('modal').classList.remove('on');
+async function jobProgress(title,steps,jobId){const set=progress(title,steps);let pct=10;
+ const iv=setInterval(()=>{pct=Math.min(90,pct+10);set(pct,Math.min(steps.length-1,Math.floor(pct/30)))},1200);
+ try{for(let n=0;n<60;n++){await new Promise(r=>setTimeout(r,2000));const j=await api('job',{id:jobId});
+  if(j.status==='done'){clearInterval(iv);set(100,steps.length,(j.text||'Done')+'. Transaction ID is in bot chat.');return}
+  if(j.status==='error'){clearInterval(iv);set(pct,1,j.error||'Stopped. Please try again.');return}}
+  clearInterval(iv);set(pct,1,'Still working. Check bot chat for transaction ID.');}
+ catch(e){clearInterval(iv);set(pct,1,e.message)}}
 
 function drawHistory(){const h=$('wdHist');h.innerHTML='';
  (state.history||[]).forEach(w=>el('p','Withdraw $'+Number(w.amount).toFixed(2)+' · '+w.status,h).className='muted');}

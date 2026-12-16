@@ -1022,7 +1022,7 @@ bot.on('document', async (ctx, next) => {
 });
 }
 registerBackupHandlers();
-const sideKeys = (k => typeof k.persistent === 'function' ? k.persistent() : k)(Markup.keyboard([['🚀 Offers', '💰 Balance'], ['👛 My Wallets'], ...(process.env.WEBAPP_URL ? [[Markup.button.webApp('📱 Open App', process.env.WEBAPP_URL.replace(/\/+$/, '') + '/app')]] : [])]).resize());
+const sideKeys = (k => typeof k.persistent === 'function' ? k.persistent() : k)(Markup.keyboard([...(process.env.WEBAPP_URL ? [[Markup.button.webApp('📱 Open App', process.env.WEBAPP_URL.replace(/\/+$/, '') + '/app')]] : [['📱 Open App']])]).resize());
 const MAIN_BTNS = ['🚀 Offers', '💰 Balance', '👛 My Wallets'];
 const hasReplyKb = ex => { try { return !!ex && (!!ex.reply_markup?.keyboard || JSON.stringify(ex).includes('"keyboard"')); } catch { return false; } };
 const kbSeen = new Set();
@@ -1110,7 +1110,7 @@ function keepOnly(chatId, keepId) {
 }
 const pressReplaced = new Set();
 // ===== ট্রানজ্যাকশন/সোয়াপ মেসেজ: পরের মেসেজ/ক্লিকে মুছবে না, ঠিক ৫ মিনিট পর নিজে মুছবে =====
-const TX_KEEP_MS = 5 * 60_000;
+const TX_KEEP_MS = 12 * 60 * 60_000;
 const TX_RE = /bscscan\.com\/tx\//;
 const txKeep = new Set();   // 'chat:id'
 try { for (const r of db.prepare('SELECT chat_id, msg_id FROM tx_msgs').all()) txKeep.add(r.chat_id + ':' + r.msg_id); } catch {}
@@ -1173,7 +1173,7 @@ async function replyFx(ctx, text, extra = {}) {
 const replyClean = (ctx, _key, text, extra) => screen(ctx, text, extra);
 // Auto-clean: চ্যাটে ১০ মিনিট কেউ কিছু না করলে ওই চ্যাটের সব বট-মেসেজ মুছে যায় (রিস্টার্টেও টেকে)।
 // Welcome মেসেজ ট্র্যাক হয় না, তাই থেকে যায়। ট্রানজ্যাকশন মেসেজ আলাদা: ৫ মিনিট পর মুছে।
-const IDLE_MS = 10 * 60 * 1000;
+const IDLE_MS = 12 * 60 * 60 * 1000;
 async function delMany(chatId, ids) {
   for (let i = 0; i < ids.length; i += 100) {
     const part = ids.slice(i, i + 100);
@@ -2869,10 +2869,10 @@ async function walletOfferInfo(o, s) {
   }
   const [e, tokens] = await Promise.all([eligibility(a, o.id), withTimeout(callView(YIBIN.token, erc20Iface, 'balanceOf', [a]))]);
   const r = { eligible: e.ok, minted: e.minted, unsold: tokens > 0n, bnb, profit: o.profitUsd||0, bonus: bonusFor(o.id) };
-  if (!e.ok) { r.why = e.why; if (e.full && tokens === 0n) await awardBonus(mkCtx(uid()), uid(), a, o.id); return r; }
+  if (!e.ok) { r.why = e.why; return r; }
   const [{ need }, bal] = await withTimeout(Promise.all([mintNeed(a), provider.getBalance(a)]));
   r.needBnb = Number(ethers.formatEther(need)); if (bal < need) { r.shortBnb = Number(ethers.formatEther(need - bal)); r.why = `Add ${r.shortBnb.toFixed(6)} BNB`; return r; }
-  r.canMint = true; r.why = `${e.left} share(s) left`;
+  r.canMint = true; r.why = `${e.left} share(s) left`; try{const cfg=await getCfg();r.pool=cfg.pool_bnb??cfg.reward_pool??cfg.pool??null;r.profit=await liveProfit(o);}catch{}
   return r;
 }
 const activeOffer = id => { const o = offers().find(x => x.id === id && x.active !== false); if (!o) throw new Error('This offer is not available.'); return o; };
