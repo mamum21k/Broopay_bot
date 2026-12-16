@@ -35,7 +35,7 @@ nav button{color:#93a1b3}nav button.on{color:#f5a623;border-top:2px solid #f5a62
 .icons button{background:#1b2636;border:1px solid #2c3a4d;border-radius:13px}
 .pill{background:#17301d;color:#7ee787}
 input{background:#0b111b;border-color:#263242;border-radius:12px}
-</style>
+#maint{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:20;padding:22px}#maint.on{display:flex}.maintbox{background:#101722;border:1px solid #263242;border-radius:20px;padding:24px;text-align:center;max-width:360px}</style>
 <section id="home" class="on"><h2>🏠 Home</h2>
 <div class="c"><div class="muted">Portfolio · Bonus balance</div><div class="big" id="bal">$0.00</div><div class="muted" id="worked"></div></div>
 <div class="c"><div class="row"><b>👛 Binance Wallet</b><span class="pill" id="wCount"></span></div><div id="homeWallets"></div>
@@ -57,12 +57,12 @@ input{background:#0b111b;border-color:#263242;border-radius:12px}
 <input id="offerBonus" placeholder="Bonus: 0.10 or 40% or 0">
 <button id="analyzeBtn">🔍 Analyze Offer</button><div id="analyzeOut"></div></div></section>
 <div id="modal"><div class="mbox"><b id="mTitle"></b><p class="big" id="mPct">0%</p><div class="bar"><i id="mBar"></i></div><div class="steps" id="mSteps"></div><p id="mResult"></p><button id="mClose" class="ghost" hidden>Close</button></div></div>
-<nav><button data-t="home" class="on">🏠<br>Home</button><button data-t="offers">🎁<br>Offers</button><button data-t="wallet">👛<br>Wallet</button><button data-t="balance">💰<br>Balance</button><button data-t="manage" id="manageBtn" hidden>⚙️<br>Manage</button></nav>
+<div id="maint"><div class="maintbox"><h3>🛠️ Bot update চলছে</h3><p class="muted">একটু অপেক্ষা করো। Update হয়ে গেলেই app নিজে নিজে চালু হয়ে যাবে।</p></div></div><nav><button data-t="home" class="on">🏠<br>Home</button><button data-t="offers">🎁<br>Offers</button><button data-t="wallet">👛<br>Wallet</button><button data-t="balance">💰<br>Balance</button><button data-t="manage" id="manageBtn" hidden>⚙️<br>Manage</button></nav>
 <script>
 const tg=Telegram.WebApp,$=id=>document.getElementById(id);tg.ready();tg.expand();
 let state=null,qrUrl=null,poll=null,loadedAt=0;
 async function api(p,body){const r=await fetch('/api/'+p,{method:'POST',headers:{'x-init-data':tg.initData,'content-type':'application/json'},body:JSON.stringify(body||{})});
-const j=await r.json();if(!r.ok)throw new Error(j.error||'Something went wrong. Please try again.');return j}
+const j=await r.json().catch(()=>null);if(!r.ok||!j){document.getElementById('maint').classList.add('on');setTimeout(()=>location.reload(),8000);throw new Error('Bot update চলছে, একটু অপেক্ষা করো।')}document.getElementById('maint').classList.remove('on');return j}
 const run=fn=>async()=>{try{await fn()}catch(e){tg.showAlert(e.message)}};
 function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 function go(t){document.querySelectorAll('section,nav button').forEach(e=>e.classList.remove('on'));
