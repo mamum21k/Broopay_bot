@@ -35,9 +35,9 @@ nav button{color:#93a1b3}nav button.on{color:#f5a623;border-top:2px solid #f5a62
 .icons button{background:#1b2636;border:1px solid #2c3a4d;border-radius:13px}
 .pill{background:#17301d;color:#7ee787}
 input{background:#0b111b;border-color:#263242;border-radius:12px}
-#maint{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:20;padding:22px}#maint.on{display:flex}.maintbox{background:#101722;border:1px solid #263242;border-radius:20px;padding:24px;text-align:center;max-width:360px}</style>
+#maint{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:20;padding:22px}#maint.on{display:flex}.maintbox{background:#101722;border:1px solid #263242;border-radius:20px;padding:24px;text-align:center;max-width:360px}.portfolio{position:relative;overflow:hidden}.portfolio svg{position:absolute;right:0;bottom:0;width:55%;height:90%;opacity:.5}.balcard{position:relative;overflow:hidden}.coin{position:absolute;right:-28px;top:-18px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#6b551f,#3a2f14);color:#8a6d25;font-size:92px;font-weight:800;display:flex;align-items:center;justify-content:center;opacity:.55}</style>
 <section id="home" class="on"><h2>🏠 Home</h2>
-<div class="c"><div class="muted">Portfolio · Bonus balance</div><div class="big" id="bal">$0.00</div><div class="muted" id="worked"></div></div>
+<div class="c portfolio"><svg viewBox="0 0 200 100" preserveAspectRatio="none"><path id="graphPath" d="M0 85 L50 85 L100 85 L150 85 L200 85" fill="none" stroke="#3d5875" stroke-width="2"/></svg><div class="muted">Portfolio · Bonus balance</div><div class="big" id="bal">$0.00</div><div class="muted" id="worked"></div></div>
 <div class="c"><div class="row"><b>👛 Binance Wallet</b><span class="pill" id="wCount"></span></div><div id="homeWallets"></div>
 <button onclick="go('wallet')">Connect Wallet</button></div>
 <div class="c"><b>🎁 Live Offers</b><div id="homeOffers"></div><button class="ghost" onclick="go('offers')">View Offers</button></div></section>
@@ -47,7 +47,7 @@ input{background:#0b111b;border-color:#263242;border-radius:12px}
 <button id="connectBtn">🔗 Connect Wallet</button>
 <div id="qrBox" hidden><img id="qrImg"><p id="qrCode" style="text-align:center;font-size:22px;font-weight:800;letter-spacing:4px"></p><button id="openBtn">📱 Open Binance App</button><button id="newQrBtn" class="ghost">🔄 New QR</button><p id="connSt" class="muted">Waiting for connection…</p></div></div>
 <div id="walletList"></div></section>
-<section id="balance"><h2>💰 Balance</h2><div class="c"><div class="muted">Bonus balance</div><div class="big" id="bal2">$0.00</div>
+<section id="balance"><h2>💰 Balance</h2><div class="c balcard"><div class="coin">$</div><div class="muted">Bonus balance</div><div class="big" id="bal2">$0.00</div>
 <div class="muted" id="worked2"></div><p class="warnbox">⚠️ Minimum withdraw $0.10. After you confirm, admin approves and payment is sent.</p>
 <input id="wdAddr" placeholder="BSC / EVM address 0x…">
 <button id="wdBtn">📤 Withdraw</button><div id="wdHist"></div></div></section>
@@ -70,7 +70,7 @@ $(t).classList.add('on');document.querySelector('nav button[data-t="'+t+'"]').cl
 if(Date.now()-loadedAt>15000)run(load)()}
 async function load(force){if(!force&&state&&Date.now()-loadedAt<8000)return;loadedAt=Date.now();state=await api('state');draw()}
 function draw(){
- $('bal').textContent='$'+Number(state.balance||0).toFixed(2);
+ $('bal').textContent='$'+Number(state.balance||0).toFixed(2);const gv=Math.min(1,Number(state.balance||0)/1);$('graphPath').setAttribute('d',gv<=0?'M0 85 L50 85 L100 85 L150 85 L200 85':'M0 85 L45 '+(85-25*gv)+' L90 '+(85-10*gv)+' L140 '+(85-45*gv)+' L200 '+(85-70*gv));
  $('worked').textContent=(state.worked||0)+' wallet(s) worked';$('bal2').textContent='$'+Number(state.balance||0).toFixed(2);$('worked2').textContent=(state.worked||0)+' wallet(s) worked';$('manageBtn').hidden=!state.admin;drawHistory();if(state.admin)drawManage();
  $('wCount').textContent=state.wallets.length+' connected';
  const hw=$('homeWallets');hw.innerHTML='';
