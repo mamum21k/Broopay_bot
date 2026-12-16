@@ -1216,22 +1216,6 @@ function pressedMarkup(msg, data, frame) {
   const kb = msg.reply_markup?.inline_keyboard; if (!kb) return null;
   return { inline_keyboard: kb.map(row => row.map(b => b.callback_data === data ? { ...b, text: `${frame} ${b.text.replace(/^[◐◓◑◒]\s/, '')}` } : b)) };
 }
-function startPress(ctx) {
-  const msg = ctx.callbackQuery.message, data = ctx.callbackQuery.data;
-  if (!msg?.reply_markup?.inline_keyboard) return () => {};
-  const chatId = ctx.chat.id, id = msg.message_id; let i = 0, n = 0, done = false;
-  pressReplaced.delete(id);
-  const draw = () => {
-    if (done) return; const mk = pressedMarkup(msg, data, pressFrames[i++ % 4]); if (!mk) return;
-    chatLock(chatId, async () => { if (done || pressReplaced.has(id)) return; await bot.telegram.editMessageReplyMarkup(chatId, id, undefined, mk).catch(() => {}); });
-  };
-  draw();
-  const iv = setInterval(() => { if (++n > 10) return clearInterval(iv); draw(); }, 1000);
-  return () => {
-    done = true; clearInterval(iv);
-    chatLock(chatId, async () => { if (!pressReplaced.delete(id)) await bot.telegram.editMessageReplyMarkup(chatId, id, undefined, msg.reply_markup).catch(() => {}); });
-  };
-}
 // পার্টি-ইফেক্টসহ মেসেজ (প্রাইভেট চ্যাটে); না চললে সাধারণ মেসেজ
 const FX_PARTY = '5046509860389126442';
 async function replyFx(ctx, text, extra = {}) {
