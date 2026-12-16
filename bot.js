@@ -733,7 +733,7 @@ let lastSig = ledgerSig(), lastSent = 0;
 let backupTimer = null;  // ব্যালেন্স বদলের ৫ সেকেন্ড পরে নিজে থেকে ব্যাকআপ (পরপর বদল হলে একবারই)
 function scheduleBackup() {
   clearTimeout(backupTimer);
-  backupTimer = setTimeout(() => { try { makeBackup('chg'); lastSig = ledgerSig(); } catch (e) { console.error('backup', e.message); } }, 5000);
+  backupTimer = setTimeout(() => { sendBackup(true).catch(e=>console.error('backup',e.message)); }, 5000);
   backupTimer.unref?.();
 }
 async function sendBackup(force = false, note = '') {
@@ -748,7 +748,7 @@ async function sendBackup(force = false, note = '') {
   } catch (e) { console.error('backup send', e.message); }
 }
 setInterval(() => { try { const sig = ledgerSig(); if (sig !== lastSig) { makeBackup('auto'); } } catch (e) { console.error('backup', e.message); } }, 30 * 60_000);
-// backup stays local only, never sent to users
+// backup auto-sent to owner only, never to users; owner can send bot.db back to restore
 async function startupReport() {
   const t = db.prepare('SELECT COUNT(*) n, COALESCE(SUM(bonus),0) total FROM ledger').get();
   let note = restoredAtStart ? `\n♻️ Restored ${restoredAtStart} missing balance rows from backup` : '';
