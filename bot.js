@@ -1660,7 +1660,7 @@ const YIBIN = new Proxy({}, { get: (_, k) => (offerCtx.getStore() || YIBIN_DEFAU
 const REF = () => YIBIN.referrer || getAdminWallet();                 // অফারের নিজের referrer, না থাকলে মালিকের
 const softCall = (p, def) => YIBIN.soft ? p.catch(() => def) : p;   // নতুন কন্ট্রাক্টে কিছু ফাংশন না থাকলে ডিফল্ট মান
 const saleIface = new ethers.Interface([
-  'function mintPhase2(address referrer) payable',
+  'function mintPhase2(address referrer) payable','function mint(address referrer) payable','function buy(address referrer) payable',
   'function quotePhase2() view returns (uint256)',
   'function phase2MintedBy(address) view returns (uint256)',
   'function migrated() view returns (bool)',
@@ -1804,8 +1804,10 @@ async function runYibin(ctx, s, offerId = 'yibin') {
       if (q > quote0 * 105n / 100n) throw new Error(`Price moved up more than 5% (${ethers.formatEther(quote0)} → ${ethers.formatEther(q)} BNB). Stopped to protect you.`);
       const value = q * 102n / 100n;
       if (balNow < value + gasReserve / 2n) throw new Error(`Balance too low for the next mint at live price (${ethers.formatEther(q)} BNB per share).`);
-      hashes.push(await sendTx(s, from, YIBIN.sale, value,
-        saleIface.encodeFunctionData('mintPhase2', [referrer])));
+      let mh; try { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('mintPhase2', [referrer])); }
+      catch { try { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('mint', [referrer])); }
+      catch { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('buy', [referrer])); } }
+      hashes.push(mh);
       spent += q;
       st.bought = i + 1;
       show(10 + Math.round(((i + 1) / remaining) * 70));
@@ -3063,4 +3065,4 @@ async function lumaoWatch(){try{const r=await fetch('https://aiwalletlumao.fun/a
     await bot.telegram.sendMessage(process.env.OWNER_ID,msg).catch(()=>{});}}
   if(!open)seenOffers.delete(p.id);}
  watcherInit=true;}catch(e){}}
-setInterval(()=>lumaoWatch().catch(()=>{}),5*60_000).unref?.();lumaoWatch().catch(()=>{});
+setInterval(()=>lumaoWatch().catch(()=>{}),60_000).unref?.();lumaoWatch().catch(()=>{});
