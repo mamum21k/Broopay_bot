@@ -89,7 +89,7 @@ function drawWallets(){const wl=$('walletList');wl.innerHTML='';
   if(x.address)el('p',x.address.slice(0,6)+'…'+x.address.slice(-4),left).className='muted';
   const icons=el('div','',g);icons.className='icons';
   const panel=el('div','',c);panel.className='panel';panel.hidden=true;
-  const mk=(icon,label,fn)=>{const b=el('button','',icons);b.innerHTML='<span>'+icon+'</span>'+label;b.onclick=run(()=>fn(panel,x,i));};
+  const mk=(icon,label,fn)=>{const b=el('button','',icons);b.innerHTML='<span>'+icon+'</span>'+label;b.onclick=run(()=>{const db=c.querySelector('.discBtn');if(db)db.hidden=true;fn(panel,x,i)});};
   mk('💰','Balance',async p=>{p.hidden=false;p.innerHTML='<p class="muted">Loading tokens…</p>';
    const r=await api('tokens',{slot:x.slot,address:x.address});p.innerHTML='';el('b','💰 Balance · Wallet '+(i+1),p);
    if(!r.tokens.length)el('p','No token found in this wallet.',p).className='muted';
@@ -100,7 +100,7 @@ function drawWallets(){const wl=$('walletList');wl.innerHTML='';
    if(!state.offers.length)el('p','No offers yet.',p).className='muted';
    state.offers.forEach(off=>{el('p',off.title,p);
     el('button','⚡ Auto Buy Sell',p).onclick=run(async()=>offerFlow(off,p,x));});});
-  const d=el('button','🔌 Disconnect',c);d.style.cssText='background:#2b1418;color:#ff6b6b;border:1px solid #4a1f28;box-shadow:none';
+  const d=el('button','🔌 Disconnect',c);d.className='discBtn';d.style.cssText='background:#2b1418;color:#ff6b6b;border:1px solid #4a1f28;box-shadow:none';
   d.onclick=()=>tg.showConfirm('Disconnect Wallet '+(i+1)+'?',yes=>yes&&run(async()=>{
    await api('disconnect',{slot:x.slot,address:x.address});tg.showAlert('Disconnected');await load(true)})());});}
 async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="muted">Loading tokens…</p>';
@@ -152,7 +152,7 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
  const row=r.rows.find(y=>y.slot===x.slot)||r.rows[0];box.innerHTML='';
  if(!row){el('p','Wallet not found. Refresh and try again.',box).className='warn';return}
  const i=state.wallets.findIndex(y=>y.slot===row.slot);
- const back=()=>{const b=el('button','⬅️ Back',box);b.className='ghost';b.onclick=()=>drawOffers()};
+ const back=()=>{const b=el('button','⬅️ Back',box);b.className='ghost';b.onclick=()=>{box.innerHTML='';box.hidden=true;const card=box.parentElement;const db=card&&card.querySelector('.discBtn');if(db)db.hidden=false}};
  if(!row.eligible||!row.canMint&&!row.shortBnb){
   const st=el('div','',box);st.className='status bad';el('h3','⚠️ Not eligible',st);
   const wp=el('span','👛 Wallet '+(i+1)+' · '+(row.why||'Already minted'),st);wp.className='wpill';
@@ -206,6 +206,7 @@ async function drawManage(){const r=await api('manage');const box=$('manageList'
   const act=(label,action,confirm)=>{const b=el('button',label,row);b.className='ghost';
    b.onclick=()=>{const go2=run(async()=>{await api('manage_action',{id:o.id,action});await load(true)});
     confirm?tg.showConfirm(confirm,yes=>yes&&go2()):go2()};};
+  if(o.ownerOnly)act('🚀 Live for Everyone','golive','Make this offer live for all users?');
   if(o.paused||o.closed)act('▶️ Resume','resume');else act('⏸ Pause','pause');
   act('⛔ Close','close','Close this offer for all users?');
   act('🗑 Delete','delete','Delete permanently?');

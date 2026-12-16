@@ -147,7 +147,8 @@ function installOfferAdmin(d) {
         .filter(x => x && new URL(x).origin === url.origin).slice(0, 6);
       await Promise.all(srcs.map(async s => { try { out.addrs.push(...((await fetchText(s, 800_000)).text.match(ADDR_RE) || [])); } catch {} }));
     } catch {}
-    for (const api of [...new Set([base + '/api', url.origin + '/api', base.replace(/\/[^/]*$/, '') + '/api'])]) {
+    const hashId=(url.hash||'').replace('#','').trim();
+    for (const api of [...new Set([...(hashId?[url.origin+'/x/'+hashId+'/api']:[]), base + '/api', url.origin + '/api', base.replace(/\/[^/]*$/, '') + '/api'])]) {
       try { const cfg = await cfgFetch(api); if (cfg && typeof cfg === 'object') { out.api = api; out.cfg = cfg; out.addrs.push(...(JSON.stringify(cfg).match(ADDR_RE) || [])); break; } } catch {}
     }
     return out;
@@ -2996,6 +2997,7 @@ async function apiManageAction(b){adminOnly();const list=offerAdmin.allOffers();
  else if(b.action==='pause'){list[i].active=false;list[i].paused=true;delete list[i].closed;}
  else if(b.action==='resume'){list[i].active=true;delete list[i].paused;delete list[i].closed;delete list[i].autoPaused;}
  else if(b.action==='close'){list[i].active=false;list[i].closed=true;delete list[i].paused;}
+ else if(b.action==='golive'){delete list[i].ownerOnly;list[i].active=true;delete list[i].paused;delete list[i].closed;}
  else if(b.action==='bonus'){const v=String(b.value||'').trim();
    if(v.endsWith('%')){list[i].bonusPct=Number(v.slice(0,-1));delete list[i].bonus;}
    else{list[i].bonus=Number(v)||0;delete list[i].bonusPct;}}
