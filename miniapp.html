@@ -78,7 +78,7 @@ function draw(){
  state.wallets.forEach((x,i)=>el('p','Wallet '+(i+1)+' · ✅ Connected · '+(x.bnb!=null?Number(x.bnb).toFixed(6)+' BNB':''),hw));
  const ho=$('homeOffers');ho.innerHTML='';
  if(!state.offers.length)el('p','No offers yet. New offers will appear here.',ho).className='muted';
- state.offers.forEach(o=>el('p','🎁 '+o.title+' · ≈ $'+Number(o.profit||0).toFixed(2),ho));
+ state.offers.forEach(o=>el('p','🎁 '+o.title+' · Bonus $'+Number(o.bonus||0).toFixed(2),ho));
  drawWallets();drawOffers();}
 function drawWallets(){const wl=$('walletList');wl.innerHTML='';
  state.wallets.forEach((x,i)=>{const c=el('div','',wl);c.className='c';
@@ -139,7 +139,7 @@ async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="mute
 function drawOffers(){const ol=$('offerList');ol.innerHTML='';const ov=()=>{const c=el('div','',ol);c.className='c';el('b','Offers Overview',c);el('p','How it works:',c).className='muted';el('p','1. Mint token →',c);el('p','2. Auto Sell executed instantly →',c);el('p','3. Profit credited to Wallet',c)};
  if(!state.offers.length){const c=el('div','',ol);c.className='c';el('p','No offers yet. New mint offers will appear here.',c).className='muted'}
  state.offers.forEach(off=>{const c=el('div','',ol);c.className='c';const th=el('b','🎁 '+off.title,c);const sh=el('span','10 shares',th);sh.className='shares';
-  el('p','Approx profit $'+Number(off.profit||0).toFixed(2)+' · Mint + auto sell inside this app',c).className='muted';
+  el('p','Bonus $'+Number(off.bonus||0).toFixed(2)+' · Mint + auto sell inside this app',c).className='muted';
   const box=el('div','',c);
   const ab=el('button','⚡ Auto Buy Sell',c);ab.onclick=run(async()=>{ab.remove();
    if(!state.wallets.length){tg.showAlert('Connect a wallet first.');go('wallet');return}
@@ -167,7 +167,7 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
  const kv=(a,b)=>{const d=el('div','',box);d.className='kv';el('span',a,d);el('b',b,d)};
  kv('Mint Status:','Minted '+(row.minted??0)+'/10');
  if(row.needBnb!=null){kv('Needed:',Number(row.needBnb).toFixed(6)+' BNB');kv('You have:',Number(row.bnb||0).toFixed(6)+' BNB')}
- kv('You earn:','$'+Number(row.bonus??off.bonus??0).toFixed(2));kv('Approx profit:','$'+Number(row.profit??off.profit??0).toFixed(2)+(row.bonus?' · Bonus $'+Number(row.bonus).toFixed(2):''));
+ kv('You earn:','$'+Number(row.bonus??off.bonus??0).toFixed(2));
  if(row.pool!=null)kv('Reward pool:',String(row.pool));
  kv('Est. Network Fee:','<$0.01');
  if(row.shortBnb){el('p','⚠️ BNB is short. Please deposit '+Number(row.shortBnb).toFixed(6)+' BNB more, then mint can start.',box).className='warn';
