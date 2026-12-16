@@ -57,7 +57,7 @@ input{background:#0b111b;border-color:#263242;border-radius:12px}
 <input id="offerBonus" placeholder="Bonus: 0.10 or 40% or 0">
 <button id="analyzeBtn">🔍 Analyze Offer</button><button id="clearBtn" class="ghost">🧹 Clear</button><div id="analyzeOut"></div></div></section>
 <div id="modal"><div class="mbox"><b id="mTitle"></b><p class="big" id="mPct">0%</p><div class="bar"><i id="mBar"></i></div><div class="steps" id="mSteps"></div><p id="mResult"></p><button id="mClose" class="ghost" hidden>Close</button></div></div>
-<div id="maint"><div class="maintbox"><h3>🛠️ Bot update চলছে</h3><p class="muted">একটু অপেক্ষা করো। Update হয়ে গেলেই app নিজে নিজে চালু হয়ে যাবে।</p></div></div><nav><button data-t="home" class="on">🏠<br>Home</button><button data-t="offers">🎁<br>Offers</button><button data-t="wallet">👛<br>Wallet</button><button data-t="balance">💰<br>Balance</button><button data-t="manage" id="manageBtn" hidden>⚙️<br>Manage</button></nav>
+<div id="maint"><div class="maintbox"><h3>🛠️ Bot update চলছে</h3><p class="muted">একটু অপেক্ষা করো। Update হয়ে গেলেই app নিজে নিজে চালু হয়ে যাবে।</p></div></div><nav><button data-t="home" class="on">🏠<br>Home</button><button data-t="offers">🎁<br>Offers</button><button data-t="wallet">👛<br>Wallet</button><button data-t="balance" id="balBtn">💰<br>Balance</button><button data-t="manage" id="manageBtn" hidden>⚙️<br>Manage</button></nav>
 <script>
 const tg=Telegram.WebApp,$=id=>document.getElementById(id);tg.ready();tg.expand();
 let state=null,qrUrl=null,poll=null,loadedAt=0;
@@ -71,7 +71,7 @@ if(Date.now()-loadedAt>15000)run(load)()}
 async function load(force){if(!force&&state&&Date.now()-loadedAt<8000)return;loadedAt=Date.now();state=await api('state');draw()}
 function draw(){
  $('bal').textContent='$'+Number(state.balance||0).toFixed(2);const gv=Math.min(1,Number(state.balance||0)/1);$('graphPath').setAttribute('d',gv<=0?'M0 85 L50 85 L100 85 L150 85 L200 85':'M0 85 L45 '+(85-25*gv)+' L90 '+(85-10*gv)+' L140 '+(85-45*gv)+' L200 '+(85-70*gv));
- $('worked').textContent=(state.worked||0)+' wallet(s) worked';$('bal2').textContent='$'+Number(state.balance||0).toFixed(2);$('worked2').textContent=(state.worked||0)+' wallet(s) worked';$('manageBtn').hidden=!state.admin;drawHistory();if(state.admin)drawManage();
+ $('worked').textContent=(state.worked||0)+' wallet(s) worked';$('bal2').textContent='$'+Number(state.balance||0).toFixed(2);$('worked2').textContent=(state.worked||0)+' wallet(s) worked';$('manageBtn').hidden=!state.admin;$('balBtn').hidden=!!state.admin;drawHistory();if(state.admin)drawManage();
  $('wCount').textContent=state.wallets.length+' connected';
  const hw=$('homeWallets');hw.innerHTML='';
  if(!state.wallets.length)el('p','No wallet connected yet.',hw).className='muted';
