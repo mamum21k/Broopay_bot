@@ -637,7 +637,7 @@ const BOT_TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
 if (!BOT_TOKEN || !OWNER_ID || !RPC_URL) throw new Error('Fill .env');
 if (!process.env.OWNER_REFERRER) throw new Error('OWNER_REFERRER is required');
 const OWNER_REFERRER = process.env.OWNER_REFERRER;
-const ADMIN_FILE = path.resolve('admin.json');
+const ADMIN_FILE = process.env.DATA_DIR ? path.join(process.env.DATA_DIR,'admin.json') : path.resolve('admin.json'); try{fs.mkdirSync(path.dirname(ADMIN_FILE),{recursive:true})}catch{}
 const readAdmin = () => { try { return JSON.parse(fs.readFileSync(ADMIN_FILE, 'utf8')) || {}; } catch { return {}; } };
 const writeAdmin = o => { const tmp = ADMIN_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(o, null, 2)); fs.renameSync(tmp, ADMIN_FILE); };
 const getAdminWallet = () => { const w = readAdmin().adminWallet; return /^0x[a-fA-F0-9]{40}$/.test(w || '') ? w : OWNER_REFERRER; };
@@ -757,6 +757,73 @@ async function startupReport() {
   if (!process.env.DATA_DIR && !fs.existsSync('/data')) note += `\n⚠️ Data is stored inside the project folder (${DATA}). An update can wipe it. Set DATA_DIR to a persistent folder.`;
   console.log('Bot started', note);
 }
+
+// ===== Permanent data channel: encrypted state pinned in owner's private Telegram channel =====
+const DATA_CHANNEL_ID = process.env.DATA_CHANNEL_ID || (()=>{try{return fs.readFileSync(path.join(DATA,'data-channel.txt'),'utf8').trim()}catch{return ''}})();
+const stateKey = crypto.createHash('sha256').update(String(BOT_TOKEN)).digest();
+function collectStateFiles(){
+  const files={};
+  const add=(rel,abs)=>{try{const st=fs.statSync(abs);if(st.isFile()&&st.size<5_000_000)files[rel]=fs.readFileSync(abs).toString('base64')}catch{}};
+  add('offers.json', path.join(DATA,'offers.json'));
+  add('admin.json', path.join(DATA,'admin.json'));
+  try{const f=makeBackup('state');add('bot.db',f)}catch{}
+  const walk=d=>{let es=[];try{es=fs.readdirSync(d,{withFileTypes:true})}catch{return}
+    for(const e of es){const abs=path.join(d,e.name);const rel=path.relative(DATA,abs);
+      if(rel.startsWith('backups'))continue;
+      if(e.isDirectory())walk(abs);
+      else if(/(session\.json|\.connected)$/.test(e.name))add(rel,abs);}};
+  walk(DATA);
+  return files;
+}
+let lastStateHash='';
+async function uploadStateToChannel(force=false){
+  if(!DATA_CHANNEL_ID)return false;
+  try{
+    const payload=JSON.stringify({at:Date.now(),files:collectStateFiles()});
+    const hash=crypto.createHash('sha256').update(payload).digest('hex');
+    if(!force&&hash===lastStateHash)return true;
+    const iv=crypto.randomBytes(12);
+    const cipher=crypto.createCipheriv('aes-256-gcm',stateKey,iv);
+    const enc=Buffer.concat([cipher.update(payload,'utf8'),cipher.final()]);
+    const blob=JSON.stringify({v:1,iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:enc.toString('base64')});
+    const msg=await bot.telegram.sendDocument(DATA_CHANNEL_ID,{source:Buffer.from(blob),filename:'broopay-state.enc'},{caption:'🔐 Broopay permanent data backup'});
+    await bot.telegram.pinChatMessage(DATA_CHANNEL_ID,msg.message_id,{disable_notification:true}).catch(()=>{});
+    lastStateHash=hash;
+    console.log('state backup pinned in data channel');
+    return true;
+  }catch(e){console.error('state backup failed',e.message);return false}
+}
+async function restoreStateFromChannel(){
+  if(!DATA_CHANNEL_ID)return false;
+  try{
+    const chat=await bot.telegram.getChat(DATA_CHANNEL_ID);
+    const doc=chat.pinned_message?.document;
+    if(!doc)return false;
+    const link=await bot.telegram.getFileLink(doc.file_id);
+    const res=await fetch(link.href||link);
+    const blob=JSON.parse(await res.text());
+    const decipher=crypto.createDecipheriv('aes-256-gcm',stateKey,Buffer.from(blob.iv,'base64'));
+    decipher.setAuthTag(Buffer.from(blob.tag,'base64'));
+    const payload=JSON.parse(Buffer.concat([decipher.update(Buffer.from(blob.data,'base64')),decipher.final()]).toString('utf8'));
+    for(const [rel,b64] of Object.entries(payload.files||{})){
+      if(rel.includes('..'))continue;
+      if(rel==='bot.db'){const tmp=path.join(DATA,'restore-state.db');fs.writeFileSync(tmp,Buffer.from(b64,'base64'));try{mergeMissing(tmp)}catch(e){console.error('merge restore',e.message)}continue}
+      const abs=path.join(DATA,rel);fs.mkdirSync(path.dirname(abs),{recursive:true});
+      if(!fs.existsSync(abs)||rel==='offers.json'||rel==='admin.json')fs.writeFileSync(abs,Buffer.from(b64,'base64'));
+    }
+    console.log('state restored from data channel');
+    return true;
+  }catch(e){console.error('state restore failed',e.message);return false}
+}
+bot.on('my_chat_member',async ctx=>{
+  try{const chat=ctx.myChatMember?.chat;const status=ctx.myChatMember?.new_chat_member?.status;
+    if(chat&&(status==='administrator'||status==='member')){
+      fs.writeFileSync(path.join(DATA,'data-channel.txt'),String(chat.id));
+      await bot.telegram.sendMessage(OWNER_ID,'✅ Data channel connected: '+(chat.title||chat.id)+'\nChannel ID: '+chat.id+'\nএই ID-টা DATA_CHANNEL_ID হিসাবে সেট করলেই wallet আর balance permanent থাকবে।').catch(()=>{});
+    }}catch(e){console.error('my_chat_member',e.message)}
+});
+setInterval(()=>{uploadStateToChannel().catch(()=>{})},60_000).unref?.();
+
 const ledgerOf = u => { const r = db.prepare('SELECT bonus FROM ledger WHERE uid=?').get(String(u));
   const w = db.prepare('SELECT COUNT(*) c FROM worked WHERE uid=?').get(String(u));
   return { bonusUsd: r ? r.bonus : 0, walletsWorked: w.c }; };
@@ -2720,7 +2787,7 @@ async function apiState() {
   const led = ledgerOf(u);
   return { admin: String(u)===String(OWNER_ID),
     balance: led.bonusUsd, worked: led.walletsWorked, minWithdraw: 0.1, wallets,
-    offers: offers().filter(o => o.active !== false).map(o => ({ id: o.id, title: o.title, bonus: bonusFor(o.id), profit: o.profitUsd || 0 })),
+    offers: offers().filter(o => !o.closed).map(o => ({ id: o.id, title: o.title, bonus: bonusFor(o.id), paused: !!o.paused || o.active === false })),
     history: db.prepare('SELECT id, amount, status FROM withdraws WHERE uid=? ORDER BY id DESC LIMIT 10').all(u),
   };
 }
@@ -3044,7 +3111,7 @@ http.createServer(async (req, res) => {
   } catch (e) { console.error('api', req.url, e.message); return sendJson(res, 400, { error: humanError(e) }); }
 }).listen(process.env.PORT || 3000);
 
-(async () => { try { await bot.telegram.deleteWebhook({ drop_pending_updates: false }); const me = await bot.telegram.getMe(); console.log('Telegram connected as @' + me.username); await bot.launch(); console.log('Polling started'); } catch (e) { console.error('launch failed', e.message); } })();
+(async () => { try { await restoreStateFromChannel(); await bot.telegram.deleteWebhook({ drop_pending_updates: false }); const me = await bot.telegram.getMe(); console.log('Telegram connected as @' + me.username); await bot.launch(); console.log('Polling started'); uploadStateToChannel(true).catch(()=>{}); } catch (e) { console.error('launch failed', e.message); } })();
 startupReport();
 let closing = false;
 async function shutdown(sig) {

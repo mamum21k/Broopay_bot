@@ -2,9 +2,9 @@
   {
     "id": "yibin",
     "title": "YiBin Phase 2 Mint (10 shares)",
-    "description": "Binance Agent ID (.ai) \u0993\u09af\u09bc\u09be\u09b2\u09c7\u099f \u09a6\u09bf\u09af\u09bc\u09c7 \u09e7\u09e6 \u09b6\u09c7\u09af\u09bc\u09be\u09b0 \u09ae\u09bf\u09a8\u09cd\u099f \u0995\u09b0\u09c7 \u09b8\u09be\u09a5\u09c7 \u09b8\u09be\u09a5\u09c7 PancakeSwap \u098f \u09b8\u09c7\u09b2\u0964 Pool: 10.6 BNB\u0964 Sell tax 1%\u0964",
-    "reward": "\u09ae\u09bf\u09a8\u09cd\u099f \u0996\u09b0\u099a \u09ab\u09c7\u09b0\u09a4 + \u09ac\u09cb\u09a8\u09be\u09b8 (\u0986\u09a8\u09c1\u09ae\u09be\u09a8\u09bf\u0995 \u09b8\u09c7\u09b2 0.0041 BNB)",
-    "bonus": 0,
+    "description": "Binance Agent ID (.ai) ওয়ালেট দিয়ে ১০ শেয়ার মিন্ট করে সাথে সাথে PancakeSwap এ সেল। Pool: 10.6 BNB। Sell tax 1%।",
+    "reward": "মিন্ট খরচ ফেরত + বোনাস (আনুমানিক সেল 0.0041 BNB)",
+    "bonus": 0.19,
     "slotsTotal": 500,
     "slotsTaken": 0,
     "mintTotal": 10,
@@ -17,27 +17,5 @@
     "rewardEn": "Mint cost back + bonus (est. sell 0.0041 BNB)",
     "bonusEn": "Referral bonus system live (auto payout)",
     "profitUsd": 0.07
-  },
-  {
-    "id": "pepeai",
-    "title": "PEPE AI Mint (10 shares)",
-    "description": "PEPE AI 10 shares mint + auto sell",
-    "reward": "Bonus $2.40",
-    "bonus": 0.1,
-    "slotsTotal": 500,
-    "slotsTaken": 0,
-    "mintTotal": 10,
-    "minted": 0,
-    "costBnb": "0.0472",
-    "link": "https://pepeai.xyz/?ref=0xdB876cD9450f6407c93E3E7200edf2eA58C87521",
-    "active": true,
-    "ownerOnly": true,
-    "job": "yibin",
-    "sale": "0x60A6a61b5BCBF24d0017c397bE6d0fCE0f8EE964",
-    "token": "0x69DA83d4043252AEE78c9C5f257Ec44536471933",
-    "api": "https://aiwalletlumao.fun/x/pepeai/api",
-    "referrer": "0xdB876cD9450f6407c93E3E7200edf2eA58C87521",
-    "shares": 10,
-    "profitUsd": 1.85
   }
 ]
