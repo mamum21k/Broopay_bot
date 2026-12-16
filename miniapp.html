@@ -81,6 +81,7 @@ button{box-shadow:6px 6px 14px rgba(163,177,198,.5),-3px -3px 10px #fff,inset 2p
 .portfolio{background:linear-gradient(135deg,#8b5cf6,#6d28d9)!important;color:#fff!important}.portfolio *{color:#fff!important}
 body{background:linear-gradient(160deg,#E5E8CE,#eef0dc 45%,#dfe5c8)!important}.c{background:linear-gradient(180deg,#f7f8ec,#eef0dc)!important;border:1px solid #fff}nav{background:#f7f8ec!important}
 body{color:#4a5d43}h1,h2,h3,.big{color:#4a5d43}.muted{color:#789575!important}
+.c.portfolio{background:linear-gradient(135deg,#8b5cf6,#6d28d9)!important;color:#fff!important}.c.portfolio *{color:#fff!important}
 </style>
 <section id="home" class="on"><h2>🏠 Home</h2>
 <div class="c portfolio"><svg viewBox="0 0 200 100" preserveAspectRatio="none"><path id="graphPath" d="M0 85 L50 85 L100 85 L150 85 L200 85" fill="none" stroke="#3d5875" stroke-width="2"/></svg><div class="muted">Portfolio · Bonus balance</div><div class="big" id="bal">$0.00</div><div class="muted" id="worked"></div></div>
@@ -98,7 +99,7 @@ body{color:#4a5d43}h1,h2,h3,.big{color:#4a5d43}.muted{color:#789575!important}
 <input id="wdAddr" placeholder="BSC / EVM address 0x…">
 <button id="wdBtn">📤 Withdraw</button><div id="wdHist"></div></div></section>
 <section id="manage"><h2>⚙️ Manage</h2><div id="manageList"></div>
-<div class="c"><b>➕ Add Offer</b><p class="muted">Paste link, contract, transaction hash, command or prompt with your referral. It will analyze shares, fee, pool and profit first.</p>
+<div class="c"><b>➕ Add Offer</b><p class="muted">Paste link, contract, transaction hash, command or prompt with your referral. It will analyze shares, fee, pool and bonus first.</p>
 <textarea id="offerInput" rows="5" style="width:100%;padding:12px;margin-top:8px;border:1px solid #26303d;border-radius:12px;background:#0d1117;color:#eee;font:inherit" placeholder="Link / contract / tx hash / command…"></textarea>
 <input id="offerBonus" placeholder="Bonus: 0.10 or 40% or 0">
 <button id="analyzeBtn">🔍 Analyze Offer</button><button id="clearBtn" class="ghost">🧹 Clear</button><div id="analyzeOut"></div></div></section>
