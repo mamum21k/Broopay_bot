@@ -14,9 +14,9 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#121821;borde
 nav button{margin:0;background:none;color:#8b96a5;border-radius:12px}nav button.on{color:#a8e063;background:#1c2a1a}
 section{display:none}section.on{display:block;animation:fade .15s ease}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .pill{background:#1c2a1a;color:#a8e063;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
-.wgrid{display:grid;grid-template-columns:1fr 64px;gap:10px;align-items:start}
-.icons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.icons button{margin:0;padding:10px 2px;font-size:11px;background:#232c38;color:#eee;border-radius:12px}
+.wgrid{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:start}
+.icons{display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-self:start;width:150px}
+.icons button{margin:0;padding:10px 2px;font-size:11px;background:#232c38;color:#eee;border-radius:18px}
 .icons button span{display:block;font-size:18px;margin-bottom:2px}
 .panel{margin-top:12px;border-top:1px solid #26303d;padding-top:6px}
 .tok{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #202833}
@@ -31,7 +31,7 @@ section{display:none}section.on{display:block;animation:fade .15s ease}.row{disp
 <section id="wallet"><h2>👛 Wallet</h2>
 <div class="c"><b>Binance Agent Wallet</b><p class="muted">Scan the QR in Binance app. It connects automatically, no code needed.</p>
 <button id="connectBtn">🔗 Connect Wallet</button>
-<div id="qrBox" hidden><img id="qrImg"><button id="openBtn">📱 Open Binance App</button><p id="connSt" class="muted">Waiting for connection…</p></div></div>
+<div id="qrBox" hidden><img id="qrImg"><p id="qrCode" style="text-align:center;font-size:22px;font-weight:800;letter-spacing:4px"></p><button id="openBtn">📱 Open Binance App</button><button id="newQrBtn" class="ghost">🔄 New QR</button><p id="connSt" class="muted">Waiting for connection…</p></div></div>
 <div id="walletList"></div></section>
 <section id="balance"><h2>💰 Balance</h2><div class="c"><div class="muted">Bonus balance</div><div class="big" id="bal2">$0.00</div>
 <div class="muted" id="worked2"></div><p class="muted">Minimum withdraw $0.20. After you confirm, admin approves and payment is sent.</p>
@@ -106,14 +106,22 @@ async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="mute
    await api('swap_best',{slot:x.slot,address:x.address,addr:sel.value,pct});
    tg.showAlert('Swap started. Result will come in bot chat.');})());
  }else{
-  const to=el('input','',p);to.placeholder='Destination address 0x…';
-  const amt=el('input','',p);amt.placeholder='Amount';amt.inputMode='decimal';
+  const dest=el('select','',p);
+  const o0=el('option','Connected wallet / manual address',dest);o0.value='';
+  state.wallets.forEach((w,j)=>{if(!w.address||w.address===x.address)return;
+   const o=el('option','Wallet '+(j+1)+(w.name?' · '+w.name:'')+' · '+w.address.slice(0,6)+'…'+w.address.slice(-4),dest);o.value=w.address});
+  const to=el('input','',p);to.placeholder='Or paste address 0x…';
+  dest.onchange=()=>{if(dest.value)to.value=dest.value};
+  let pct=100,custom=false;
+  const pcts=el('div','',p);pcts.className='pcts';
+  [25,50,75,100].forEach(v=>{const b=el('button',v+'%',pcts);if(v!==100)b.className='ghost';
+   b.onclick=()=>{pct=v;custom=false;[...pcts.children].forEach(c=>c.className='ghost');b.className=''}});
+  const amt=el('input','',p);amt.placeholder='Custom amount';amt.inputMode='decimal';
+  amt.oninput=()=>{custom=!!amt.value.trim()};
   el('button','✅ Confirm Transfer',p).onclick=()=>tg.showConfirm('Transfer now?',yes=>yes&&run(async()=>{
-   await api('transfer_token',{slot:x.slot,address:x.address,addr:sel.value,to:to.value.trim(),amount:amt.value.trim()});
-   tg.showAlert('Transfer started. Result will come in bot chat.');})());
-  el('button','Send all (100%)',p).className='ghost';
-  p.lastChild.onclick=()=>tg.showConfirm('Send all of this token?',yes=>yes&&run(async()=>{
-   await api('transfer_token',{slot:x.slot,address:x.address,addr:sel.value,to:to.value.trim(),max:true});
+   const body={slot:x.slot,address:x.address,addr:sel.value,to:to.value.trim()};
+   if(custom)body.amount=amt.value.trim();else body.pct=pct;
+   await api('transfer_token',body);
    tg.showAlert('Transfer started. Result will come in bot chat.');})());}}
 function drawOffers(){const ol=$('offerList');ol.innerHTML='';
  if(!state.offers.length){const c=el('div','',ol);c.className='c';el('p','No offers yet. New mint offers will appear here.',c).className='muted'}
@@ -174,12 +182,13 @@ $('analyzeBtn').onclick=run(async()=>{const out=$('analyzeOut');out.innerHTML='<
  pub('🧑‍💻 Test only (only me)',true);pub('🚀 Go live for all',false);});
 
 $('connectBtn').onclick=run(async()=>{$('connectBtn').disabled=true;
- try{const q=await api('connect');qrUrl=q.url;$('qrImg').src=q.qr;$('qrBox').hidden=false;
+ try{const q=await api('connect');qrUrl=q.url;$('qrImg').src=q.qr;$('qrCode').textContent=q.code||'';$('qrBox').hidden=false;
   $('connSt').textContent='Waiting for connection…';
   clearInterval(poll);poll=setInterval(run(async()=>{const s=await api('connect_status');
    if(s.status==='ok'){clearInterval(poll);$('qrBox').hidden=true;tg.showAlert('✅ Wallet connected');await load(true)}
    else if(s.status==='failed'){clearInterval(poll);$('connSt').textContent=s.error||'Connection failed. Please try again.'}}),2000);}
  finally{$('connectBtn').disabled=false}});
+$('newQrBtn').onclick=()=>$('connectBtn').click();
 $('openBtn').onclick=()=>{if(qrUrl)tg.openLink(qrUrl)};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 run(()=>load(true))();

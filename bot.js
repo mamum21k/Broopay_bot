@@ -2983,7 +2983,7 @@ async function apiSwapBest(b){const {s,a,tok}=await findTok(b);const dst=isStabl
 async function apiTransferToken(b){const {s,a,tok}=await findTok(b);
  if(!ethers.isAddress(b.to))throw new Error('Destination address is not valid.');
  if(b.to.toLowerCase()===a.toLowerCase())throw new Error('Destination is the same wallet.');
- let amount;if(b.max){amount=tok.bal;if(!tok.addr){const fee=await gasFeeBnb();amount=amount>fee?amount-fee:0n;}}
+ let amount;if(b.pct){amount=tok.bal*BigInt(Math.min(100,Math.max(1,Number(b.pct))))/100n;if(!tok.addr&&Number(b.pct)>=100){const fee=await gasFeeBnb();amount=amount>fee?amount-fee:0n;}}else if(b.max){amount=tok.bal;if(!tok.addr){const fee=await gasFeeBnb();amount=amount>fee?amount-fee:0n;}}
  else{try{amount=ethers.parseUnits(String(b.amount||''),tok.dec);}catch{throw new Error('Amount is not valid.');}}
  if(amount<=0n)throw new Error('Amount is too low. A little BNB is kept for network fee.');
  if(amount>tok.bal)throw new Error('Amount is more than the wallet balance.');
