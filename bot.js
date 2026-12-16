@@ -2868,10 +2868,10 @@ async function walletOfferInfo(o, s) {
     return { eligible: true, canMint: true, bnb };
   }
   const [e, tokens] = await Promise.all([eligibility(a, o.id), withTimeout(callView(YIBIN.token, erc20Iface, 'balanceOf', [a]))]);
-  const r = { eligible: e.ok, minted: e.minted, unsold: tokens > 0n, bnb };
+  const r = { eligible: e.ok, minted: e.minted, unsold: tokens > 0n, bnb, profit: o.profitUsd||0, bonus: bonusFor(o.id) };
   if (!e.ok) { r.why = e.why; if (e.full && tokens === 0n) await awardBonus(mkCtx(uid()), uid(), a, o.id); return r; }
   const [{ need }, bal] = await withTimeout(Promise.all([mintNeed(a), provider.getBalance(a)]));
-  if (bal < need) { r.why = `Add ${Number(ethers.formatEther(need - bal)).toFixed(6)} BNB`; return r; }
+  r.needBnb = Number(ethers.formatEther(need)); if (bal < need) { r.shortBnb = Number(ethers.formatEther(need - bal)); r.why = `Add ${r.shortBnb.toFixed(6)} BNB`; return r; }
   r.canMint = true; r.why = `${e.left} share(s) left`;
   return r;
 }
@@ -2960,10 +2960,42 @@ async function apiCheck() {
   slots(); return { ok: true };
 }
 
+
+async function apiTokens(b){const {s,a}=await pickWallet(b);const list=await walletTokens(s,a);
+ return {tokens:list.map(x=>({sym:x.sym,addr:x.addr||null,dec:x.dec,bal:nice(x.bal,x.dec),usd:x.usd||0}))};}
+async function findTok(b){const {s,a}=await pickWallet(b);const list=await walletTokens(s,a);
+ const tok=list.find(x=>(x.addr||'bnb').toLowerCase()===String(b.addr||'bnb').toLowerCase());
+ if(!tok)throw new Error('This token is not in this wallet anymore. Refresh and try again.');return{s,a,tok};}
+async function apiSwapBest(b){const {s,a,tok}=await findTok(b);const dst=isStable(tok)?BNB_TOK:USDT_TOK;
+ let amount=tok.bal*BigInt(Math.min(100,Math.max(1,Number(b.pct)||100)))/100n;
+ if(!tok.addr&&Number(b.pct)>=100){const r=await swapGasReserve();amount=amount>r?amount-r:0n;}
+ if(amount<=0n)throw new Error('Balance is too low. A little BNB is kept for network fee.');
+ let q;try{q=await bestQuote(a,tok,amount,dst);}
+ catch(e){if(/no price|no liquidity|no route/i.test(e.message))throw new Error(tok.sym+' market is not open yet, so it cannot be swapped now. You can still transfer it.');throw e;}
+ if(b.quoteOnly)return{venue:q.best.venue,out:outOf(q.best),dst:dst.sym,fee:q.best.feeUsd+q.best.gasUsd,amount:nice(amount,tok.dec),sym:tok.sym};
+ const k=key(s);if(busy.has(k))throw new Error('Work is running on this wallet. Try later.');busy.add(k);
+ const job=startJob(k,async()=>{try{const hashes=[];let used,lastErr;
+  for(const opt of q.all){try{if(opt.venue==='Relay')await relayExecute(s,a,tok,amount,opt.q,hashes);else await pcsExecute(s,a,tok,amount,opt,hashes,dst);used=opt;break;}
+   catch(e){lastErr=e;if(hashes.length)throw e;}}
+  if(!used)throw lastErr||new Error('Swap could not be completed. Nothing was sent.');
+  return{hash:hashes[hashes.length-1],text:'Swapped on '+used.venue};}finally{busy.delete(k)}});
+ return{job};}
+async function apiTransferToken(b){const {s,a,tok}=await findTok(b);
+ if(!ethers.isAddress(b.to))throw new Error('Destination address is not valid.');
+ if(b.to.toLowerCase()===a.toLowerCase())throw new Error('Destination is the same wallet.');
+ let amount;if(b.max){amount=tok.bal;if(!tok.addr){const fee=await gasFeeBnb();amount=amount>fee?amount-fee:0n;}}
+ else{try{amount=ethers.parseUnits(String(b.amount||''),tok.dec);}catch{throw new Error('Amount is not valid.');}}
+ if(amount<=0n)throw new Error('Amount is too low. A little BNB is kept for network fee.');
+ if(amount>tok.bal)throw new Error('Amount is more than the wallet balance.');
+ const k=key(s);if(busy.has(k))throw new Error('Work is running on this wallet. Try later.');busy.add(k);
+ const job=startJob(k,async()=>{try{const hash=tok.addr?await sendTx(s,a,tok.addr,0n,new ethers.Interface(['function transfer(address to, uint256 amount) returns (bool)']).encodeFunctionData('transfer',[b.to,amount])):await sendTx(s,a,b.to,amount,'0x');
+  return{hash,text:nice(amount,tok.dec)+' '+tok.sym+' sent'};}finally{busy.delete(k)}});
+ return{job};}
+
 const API = {
   state: apiState, connect: apiConnect, check: apiCheck, disconnect: apiDisconnect, transfer: apiTransfer,
   swap_quote: apiSwapQuote, swap: apiSwap, offer_check: apiOfferCheck, mint: apiMint, mint_all: apiMintAll,
-  sell: apiSell, withdraw: apiWithdraw,
+  sell: apiSell, withdraw: apiWithdraw, tokens: apiTokens, swap_best: apiSwapBest, transfer_token: apiTransferToken,
   connect_status: async () => { const st = apiConn.get(uid()); return st ? { status: st.status, error: st.error } : { status: 'none' }; },
   job: async b => { const j = apiJobs.get(String(b.id)); if (!j || j.u !== uid()) throw new Error('Job not found'); const { u, ...rest } = j; return rest; },
 };
