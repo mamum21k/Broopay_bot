@@ -35,7 +35,7 @@ function draw(offers){
 function cooldown(s){clearInterval(timer);const b=$('qrBtn');
   const tick=()=>{b.disabled=s>0;b.textContent=s>0?`New QR in ${s}s`:'🔄 Get new QR';if(s--<=0)clearInterval(timer)};tick();timer=setInterval(tick,1000)}
 async function wallet(){const w=await api('/wallet');
-  $('st').textContent=w.connected?'✅ Connected '+(w.balance?JSON.stringify(w.balance).slice(0,200):''):'Not connected';
+  $('st').textContent=w.connected?'✅ Connected':'Not connected';
   $('qrBtn').hidden=w.connected;if(w.connected)$('qr').hidden=true}
 $('qrBtn').onclick=run(async()=>{$('qrBtn').disabled=true;
   try{const q=await api('/qr','POST');if(q.connected)return wallet();
