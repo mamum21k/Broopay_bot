@@ -1225,10 +1225,13 @@ bot.hears('💰 Balance', showBalance);
 bot.action('balance', async ctx => { await ctx.answerCbQuery().catch(() => {}); await showBalance(ctx); });
 const MENU_TEXTS = new Set(['🚀 Offers', '💰 Balance', '👛 My Wallets', '🔌 Disconnect']);
 const isMenuText = tx => tx.startsWith('/') || MENU_TEXTS.has(tx);
+const wdDayStart=()=>{const d=new Date(Date.now()+6*3600_000);d.setUTCHours(0,0,0,0);return d.getTime()-6*3600_000;};
+const wdToday=u=>db.prepare('SELECT COUNT(*) c FROM withdraws WHERE uid=? AND at>=?').get(String(u),wdDayStart()).c;
+const wdPending=u=>db.prepare("SELECT COUNT(*) c FROM withdraws WHERE uid=? AND status='pending'").get(String(u)).c;
 const withdrawWait = new Set();
 bot.action('withdraw', async ctx => { await ctx.answerCbQuery().catch(()=>{});
   const led = ledgerOf(uid());
-  if (led.bonusUsd < 0.20) return ctx.reply(`⚠️ Minimum withdraw is $0.20.\nYour balance: $${led.bonusUsd.toFixed(2)}`);
+  if (led.bonusUsd < 0.10) return ctx.reply(`⚠️ Minimum withdraw is $0.10.\nYour balance: $${led.bonusUsd.toFixed(2)}`);
   withdrawWait.add(ctx.from.id); await ctx.reply('📤 Withdrawal address\n━━━━━━━━━━━━━━\nSend the BNB Smart Chain address you want your USDT sent to.\nIt looks like 0x and 40 characters.\n\nCheck it carefully.'); });
 bot.action('history', async ctx => { await ctx.answerCbQuery().catch(()=>{});
   const rows = db.prepare('SELECT * FROM withdraws WHERE uid = ? ORDER BY id DESC LIMIT 10').all(String(ctx.from.id));
@@ -1246,15 +1249,13 @@ bot.action(/^wdok:(0x[a-fA-F0-9]{40})$/, async ctx => {
   await ctx.answerCbQuery().catch(()=>{});
   const u = String(ctx.from.id);
   const led = ledgerOf(u);
-  if (led.bonusUsd < 0.20) return ctx.reply(`⚠️ Minimum withdraw is $0.20.\nYour balance: $${led.bonusUsd.toFixed(2)}`);
+  if (led.bonusUsd < 0.10) return ctx.reply(`⚠️ Minimum withdraw is $0.10.\nYour balance: $${led.bonusUsd.toFixed(2)}`);
   const amount = led.bonusUsd;
   let ins;
   try {  // ব্যালেন্স শূন্য করা + উইথড্র রেকর্ড = একটাই অবিভাজ্য ধাপ
-    ins = dbTx(() => {
-      const tx = db.prepare('UPDATE ledger SET bonus = 0 WHERE uid = ? AND bonus = ?').run(u, amount);
-      if (!tx.changes) return null;
-      return db.prepare('INSERT INTO withdraws(uid, addr, amount, at) VALUES(?, ?, ?, ?)').run(u, ctx.match[1], amount, Date.now());
-    });
+    if (wdPending(u)) return ctx.reply('⏳ A withdrawal is already pending approval.');
+    if (wdToday(u)>=2) return ctx.reply('⚠️ Maximum 2 withdrawals per day. Try again tomorrow.');
+    ins = db.prepare('INSERT INTO withdraws(uid, addr, amount, at) VALUES(?, ?, ?, ?)').run(u, ctx.match[1], amount, Date.now());
   } catch (e) { console.error('withdraw', e.message); return ctx.reply('⚠️ Could not process. Your balance is unchanged. Try again.'); }
   if (!ins) return ctx.reply('⚠️ Already processed.');
   scheduleBackup();
@@ -1280,18 +1281,15 @@ bot.action(/^wd(app|rej):(\d+)$/, async ctx => {
   const w = db.prepare('SELECT * FROM withdraws WHERE id = ?').get(id);
   if (!w || w.status !== 'pending') return ctx.reply('Already handled.');
   if (ctx.match[1] === 'app') {
-    db.prepare("UPDATE withdraws SET status = 'approved' WHERE id = ?").run(id);
+    dbTx(()=>{db.prepare("UPDATE withdraws SET status = 'approved' WHERE id = ?").run(id);db.prepare('UPDATE ledger SET bonus = ROUND(MAX(bonus - ?,0),2) WHERE uid=?').run(w.amount,w.uid);});
     scheduleBackup();
     await bot.telegram.sendMessage(w.uid, `✅ Payment sent!\n$${w.amount.toFixed(2)} has been sent to your wallet:\n${w.addr}`).catch(() => {});
     await ctx.reply(`✅ Confirmed #${id} — user notified.`);
   } else {
-    dbTx(() => {  // স্ট্যাটাস বদল + ব্যালেন্স ফেরত একসাথে
-      db.prepare("UPDATE withdraws SET status = 'rejected' WHERE id = ?").run(id);
-      db.prepare('INSERT INTO ledger(uid, bonus) VALUES(?, ?) ON CONFLICT(uid) DO UPDATE SET bonus = ROUND(bonus + ?, 2)').run(w.uid, w.amount, w.amount);
-    });
-    await bot.telegram.sendMessage(w.uid, `❌ Withdrawal rejected. $${w.amount.toFixed(2)} returned to your balance.`).catch(() => {});
+    db.prepare("UPDATE withdraws SET status = 'rejected' WHERE id = ?").run(id);
+    await bot.telegram.sendMessage(w.uid, `❌ Withdrawal rejected. Your balance is unchanged: $${w.amount.toFixed(2)}.`).catch(() => {});
     scheduleBackup();
-    await ctx.reply(`❌ Rejected #${id}, refunded.`);
+    await ctx.reply(`❌ Rejected #${id}, balance unchanged.`);
   }
 });
 
@@ -2715,7 +2713,7 @@ async function apiState() {
   }));
   const led = ledgerOf(u);
   return { admin: String(u)===String(OWNER_ID),
-    balance: led.bonusUsd, worked: led.walletsWorked, minWithdraw: 0.2, wallets,
+    balance: led.bonusUsd, worked: led.walletsWorked, minWithdraw: 0.1, wallets,
     offers: offers().filter(o => o.active !== false).map(o => ({ id: o.id, title: o.title, bonus: bonusFor(o.id), profit: o.profitUsd || 0 })),
     history: db.prepare('SELECT id, amount, status FROM withdraws WHERE uid=? ORDER BY id DESC LIMIT 10').all(u),
   };
@@ -2935,14 +2933,11 @@ async function apiWithdraw(b) {
   const addr = String(b.address || '').trim(), u = uid();
   if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) throw new Error('Address is not valid (0x + 40 characters).');
   const led = ledgerOf(u);
-  if (led.bonusUsd < 0.20) throw new Error(`Minimum withdraw is $0.20. Your balance: $${led.bonusUsd.toFixed(2)}`);
+  if (led.bonusUsd < 0.10) throw new Error(`Minimum withdraw is $0.10. Your balance: $${led.bonusUsd.toFixed(2)}`);
   const amount = led.bonusUsd;
-  const ins = dbTx(() => {
-    const tx = db.prepare('UPDATE ledger SET bonus = 0 WHERE uid = ? AND bonus = ?').run(u, amount);
-    if (!tx.changes) return null;
-    return db.prepare('INSERT INTO withdraws(uid, addr, amount, at) VALUES(?, ?, ?, ?)').run(u, addr, amount, Date.now());
-  });
-  if (!ins) throw new Error('Balance changed. Try again.');
+  if (wdPending(u)) throw new Error('A withdrawal is already pending approval.');
+  if (wdToday(u)>=2) throw new Error('Maximum 2 withdrawals per day. Try again tomorrow.');
+  const ins = db.prepare('INSERT INTO withdraws(uid, addr, amount, at) VALUES(?, ?, ?, ?)').run(u, addr, amount, Date.now());
   scheduleBackup();
   const id = Number(ins.lastInsertRowid);
   notifyOwnerWd(id, u, amount, addr)
