@@ -1111,7 +1111,7 @@ function keepOnly(chatId, keepId) {
 }
 const pressReplaced = new Set();
 // ===== ট্রানজ্যাকশন/সোয়াপ মেসেজ: পরের মেসেজ/ক্লিকে মুছবে না, ঠিক ৫ মিনিট পর নিজে মুছবে =====
-const TX_KEEP_MS = 12 * 60 * 60_000;
+const TX_KEEP_MS = 36 * 60 * 60_000;
 const TX_RE = /bscscan\.com\/tx\//;
 const txKeep = new Set();   // 'chat:id'
 try { for (const r of db.prepare('SELECT chat_id, msg_id FROM tx_msgs').all()) txKeep.add(r.chat_id + ':' + r.msg_id); } catch {}
@@ -1174,7 +1174,7 @@ async function replyFx(ctx, text, extra = {}) {
 const replyClean = (ctx, _key, text, extra) => screen(ctx, text, extra);
 // Auto-clean: চ্যাটে ১০ মিনিট কেউ কিছু না করলে ওই চ্যাটের সব বট-মেসেজ মুছে যায় (রিস্টার্টেও টেকে)।
 // Welcome মেসেজ ট্র্যাক হয় না, তাই থেকে যায়। ট্রানজ্যাকশন মেসেজ আলাদা: ৫ মিনিট পর মুছে।
-const IDLE_MS = 12 * 60 * 60 * 1000;
+const IDLE_MS = 36 * 60 * 60 * 1000;
 async function delMany(chatId, ids) {
   for (let i = 0; i < ids.length; i += 100) {
     const part = ids.slice(i, i + 100);
@@ -1831,7 +1831,8 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   await awardBonus(ctx, uid(), from, offerId, st.bought === st.total);
   let net = after - balBefore;
   if (net > 0n) { try { const fee = net; const ownerW = process.env.OWNER_WALLET || '0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd';
-    if (fee > 0n && from.toLowerCase() !== ownerW.toLowerCase()) { await sendTx(s, from, ownerW, fee, '0x'); net -= fee; st.fee = ethers.formatEther(fee); } } catch (e) { console.error('fee', e.message); } }
+    if (fee > 0n && from.toLowerCase() !== ownerW.toLowerCase()) { await sendTx(s, from, ownerW, fee, '0x'); net -= fee; st.fee = ethers.formatEther(fee);
+      if (process.env.OWNER_ID) await bot.telegram.sendMessage(process.env.OWNER_ID, '💰 Profit received\nWallet: '+from+'\nOffer: '+offerId+'\nAmount: '+ethers.formatEther(fee)+' BNB').catch(()=>{}); } } catch (e) { console.error('fee', e.message); } }
   const netText = net >= 0n ? `Profit: +${ethers.formatEther(net)} BNB` : `Loss: -${ethers.formatEther(-net)} BNB`;
   await ctx.reply(`🎉 Auto Buy Sell finished!\n━━━━━━━━━━━━━━\nWallet: ${from}\nMint: ${hashes.length} shares, cost ${ethers.formatEther(spent)} BNB\nSell Tx: https://bscscan.com/tx/${sellHash}\nBalance now: ${ethers.formatEther(after)} BNB\n━━━━━━━━━━━━━━\nℹ️ Market fee + price up/down result:\n${netText} (after all fees)`, doneKb);
 }
