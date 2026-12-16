@@ -1022,7 +1022,7 @@ bot.on('document', async (ctx, next) => {
 });
 }
 registerBackupHandlers();
-const sideKeys = (k => typeof k.persistent === 'function' ? k.persistent() : k)(Markup.keyboard([...(process.env.WEBAPP_URL ? [[Markup.button.webApp('📱 Open App', process.env.WEBAPP_URL.replace(/\/+$/, '') + '/app')]] : [['📱 Open App']])]).resize());
+const sideKeys = Markup.removeKeyboard();
 const MAIN_BTNS = ['🚀 Offers', '💰 Balance', '👛 My Wallets'];
 const hasReplyKb = ex => { try { return !!ex && (!!ex.reply_markup?.keyboard || JSON.stringify(ex).includes('"keyboard"')); } catch { return false; } };
 const kbSeen = new Set();
