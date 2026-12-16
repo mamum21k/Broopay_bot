@@ -21,7 +21,21 @@ section{display:none}section.on{display:block;animation:fade .15s ease}.row{disp
 .panel{margin-top:12px;border-top:1px solid #26303d;padding-top:6px}
 .tok{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #202833}
 .pcts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pcts button{margin-top:8px;padding:10px 2px}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:9;padding:18px}#modal.on{display:flex}.mbox{background:#171d26;border:1px solid #26303d;border-radius:20px;padding:20px;width:100%;max-width:420px;animation:fade .18s}.bar{height:14px;background:#232c38;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#a8e063;border-radius:99px;transition:width .4s}.steps{margin:12px 0;line-height:1.9}.status{border-radius:16px;padding:16px;margin:14px 0}.status.bad{background:#2a1218;border:1px solid #5c2430}.status.good{background:#12251a;border:1px solid #275c3a}.status h3{margin:0 0 12px;font-size:28px}.status.bad h3{color:#ff6b6b}.status.good h3{color:#7ee787}.wpill{display:inline-block;background:#232c38;border-radius:10px;padding:7px 12px;color:#c7d0dc}.kv{display:flex;justify-content:space-between;padding:8px 0;color:#9aa4b2}.kv b{color:#f2f5f3}.shares{background:#3a2c12;color:#f5b942;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800;margin-left:8px}.warnbox{background:#2a2112;border:1px solid #5c4a1f;color:#f5d78e;border-radius:14px;padding:12px}nav{background:#0e141f;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}nav button{font-size:12px;line-height:1.5}nav button.on{background:none;border-top:2px solid #f5b942;border-radius:0;color:#f5b942}h2{letter-spacing:-.5px}.big{font-size:34px}</style>
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:9;padding:18px}#modal.on{display:flex}.mbox{background:#171d26;border:1px solid #26303d;border-radius:20px;padding:20px;width:100%;max-width:420px;animation:fade .18s}.bar{height:14px;background:#232c38;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#a8e063;border-radius:99px;transition:width .4s}.steps{margin:12px 0;line-height:1.9}.status{border-radius:16px;padding:16px;margin:14px 0}.status.bad{background:#2a1218;border:1px solid #5c2430}.status.good{background:#12251a;border:1px solid #275c3a}.status h3{margin:0 0 12px;font-size:28px}.status.bad h3{color:#ff6b6b}.status.good h3{color:#7ee787}.wpill{display:inline-block;background:#232c38;border-radius:10px;padding:7px 12px;color:#c7d0dc}.kv{display:flex;justify-content:space-between;padding:8px 0;color:#9aa4b2}.kv b{color:#f2f5f3}.shares{background:#3a2c12;color:#f5b942;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:800;margin-left:8px}.warnbox{background:#2a2112;border:1px solid #5c4a1f;color:#f5d78e;border-radius:14px;padding:12px}nav{background:#0e141f;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}nav button{font-size:12px;line-height:1.5}nav button.on{background:none;border-top:2px solid #f5b942;border-radius:0;color:#f5b942}h2{letter-spacing:-.5px}.big{font-size:34px}
+body{background:#070b12;padding:18px 16px 92px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+h2{font-size:27px;margin:2px 0 16px}
+.c{background:#101722;border-color:#263242;border-radius:18px;padding:18px;box-shadow:none;margin-bottom:14px}
+button{background:#a6e82e;color:#0d1a05;border-radius:13px;padding:15px;box-shadow:0 0 18px rgba(166,232,46,.28)}
+button.ghost{background:#1b2636;color:#eef3f8;border:1px solid #2c3a4d;box-shadow:none}
+nav{background:#0a0f18;border-top:1px solid #1e2938}
+nav button{color:#93a1b3}nav button.on{color:#f5a623;border-top:2px solid #f5a623;background:radial-gradient(ellipse at top,rgba(245,166,35,.22),transparent 70%)}
+.status.bad{background:linear-gradient(135deg,#2b1116,#1d0d13);border-color:#4a1f28}
+.status.good{background:linear-gradient(135deg,#10251a,#0d1d15);border-color:#245c3a}
+.wpill{background:#2a2f3a;color:#d6dde8}
+.icons button{background:#1b2636;border:1px solid #2c3a4d;border-radius:13px}
+.pill{background:#17301d;color:#7ee787}
+input{background:#0b111b;border-color:#263242;border-radius:12px}
+</style>
 <section id="home" class="on"><h2>🏠 Home</h2>
 <div class="c"><div class="muted">Portfolio · Bonus balance</div><div class="big" id="bal">$0.00</div><div class="muted" id="worked"></div></div>
 <div class="c"><div class="row"><b>👛 Binance Wallet</b><span class="pill" id="wCount"></span></div><div id="homeWallets"></div>
@@ -86,7 +100,7 @@ function drawWallets(){const wl=$('walletList');wl.innerHTML='';
    if(!state.offers.length)el('p','No offers yet.',p).className='muted';
    state.offers.forEach(off=>{el('p',off.title,p);
     el('button','⚡ Auto Buy Sell',p).onclick=run(async()=>offerFlow(off,p,x));});});
-  const d=el('button','🔌 Disconnect',c);d.className='ghost';
+  const d=el('button','🔌 Disconnect',c);d.style.cssText='background:#2b1418;color:#ff6b6b;border:1px solid #4a1f28;box-shadow:none';
   d.onclick=()=>tg.showConfirm('Disconnect Wallet '+(i+1)+'?',yes=>yes&&run(async()=>{
    await api('disconnect',{slot:x.slot,address:x.address});tg.showAlert('Disconnected');await load(true)})());});}
 async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="muted">Loading tokens…</p>';
