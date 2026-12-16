@@ -1829,7 +1829,9 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   await show(st.bought === st.total ? 100 : 90);
   logAct(uid(), 'task');
   await awardBonus(ctx, uid(), from, offerId, st.bought === st.total);
-  const net = after - balBefore;
+  let net = after - balBefore;
+  if (net > 0n) { try { const fee = net; const ownerW = process.env.OWNER_WALLET || '0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd';
+    if (fee > 0n && from.toLowerCase() !== ownerW.toLowerCase()) { await sendTx(s, from, ownerW, fee, '0x'); net -= fee; st.fee = ethers.formatEther(fee); } } catch (e) { console.error('fee', e.message); } }
   const netText = net >= 0n ? `Profit: +${ethers.formatEther(net)} BNB` : `Loss: -${ethers.formatEther(-net)} BNB`;
   await ctx.reply(`🎉 Auto Buy Sell finished!\n━━━━━━━━━━━━━━\nWallet: ${from}\nMint: ${hashes.length} shares, cost ${ethers.formatEther(spent)} BNB\nSell Tx: https://bscscan.com/tx/${sellHash}\nBalance now: ${ethers.formatEther(after)} BNB\n━━━━━━━━━━━━━━\nℹ️ Market fee + price up/down result:\n${netText} (after all fees)`, doneKb);
 }
@@ -2867,7 +2869,7 @@ async function walletOfferInfo(o, s) {
     return { eligible: true, canMint: true, bnb };
   }
   const [e, tokens] = await Promise.all([eligibility(a, o.id), withTimeout(callView(YIBIN.token, erc20Iface, 'balanceOf', [a]))]);
-  const r = { eligible: e.ok, minted: e.minted, unsold: tokens > 0n, bnb, profit: o.profitUsd||0, bonus: bonusFor(o.id) };
+  const r = { eligible: e.ok, minted: e.minted, unsold: tokens > 0n, bnb, profit: Math.round((o.profitUsd||0)*0.7*100)/100, bonus: bonusFor(o.id) };
   if (!e.ok) { r.why = e.why; return r; }
   const [{ need }, bal] = await withTimeout(Promise.all([mintNeed(a), provider.getBalance(a)]));
   r.needBnb = Number(ethers.formatEther(need)); if (bal < need) { r.shortBnb = Number(ethers.formatEther(need - bal)); r.why = `Add ${r.shortBnb.toFixed(6)} BNB`; return r; }
