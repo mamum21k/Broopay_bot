@@ -78,6 +78,7 @@ body{background:linear-gradient(160deg,#e3e6ff,#eef0ff 45%,#e6f4ff)}
 .c{background:linear-gradient(180deg,#ffffff,#f4f5ff);border:1px solid #fff}
 input,select{background:#eef0fb!important;box-shadow:inset 3px 3px 8px rgba(163,177,198,.45),inset -3px -3px 8px #fff!important;border:none!important}
 button{box-shadow:6px 6px 14px rgba(163,177,198,.5),-3px -3px 10px #fff,inset 2px 2px 5px rgba(255,255,255,.7)}
+.portfolio{background:linear-gradient(135deg,#8b5cf6,#6d28d9)!important;color:#fff!important}.portfolio *{color:#fff!important}
 </style>
 <section id="home" class="on"><h2>🏠 Home</h2>
 <div class="c portfolio"><svg viewBox="0 0 200 100" preserveAspectRatio="none"><path id="graphPath" d="M0 85 L50 85 L100 85 L150 85 L200 85" fill="none" stroke="#3d5875" stroke-width="2"/></svg><div class="muted">Portfolio · Bonus balance</div><div class="big" id="bal">$0.00</div><div class="muted" id="worked"></div></div>
@@ -88,7 +89,7 @@ button{box-shadow:6px 6px 14px rgba(163,177,198,.5),-3px -3px 10px #fff,inset 2p
 <section id="wallet"><h2>👛 Wallet</h2>
 <div class="c"><b>Binance Agent Wallet</b><p class="muted">Scan the QR in Binance app. It connects automatically, no code needed.</p>
 <button id="connectBtn">🔗 Connect Wallet</button>
-<div id="qrBox" hidden><img id="qrImg"><p id="qrCode" style="text-align:center;font-size:22px;font-weight:800;letter-spacing:4px"></p><button id="openBtn">📱 Open Binance App</button><button id="newQrBtn" class="ghost">🔄 New QR</button><p id="connSt" class="muted">Waiting for connection…</p></div></div>
+<div id="qrBox" hidden><img id="qrImg"><p id="qrCode" style="text-align:center;font-size:22px;font-weight:800;letter-spacing:4px"></p><button id="openBtn" style="background:linear-gradient(180deg,#ffd83d,#f0b90b);color:#3c2d00">◆ Connect in Binance</button><button id="newQrBtn" class="ghost">🔄 New QR</button><p id="connSt" class="muted">Waiting for connection…</p></div></div>
 <div id="walletList"></div></section>
 <section id="balance"><h2>💰 Balance</h2><div class="c balcard"><div class="coin">$</div><div class="muted">Bonus balance</div><div class="big" id="bal2">$0.00</div>
 <div class="muted" id="worked2"></div><p class="warnbox">🔔 আপনাদের কাজ শেষ হয়ে গেলে account থেকে balance withdraw করে ফেলবেন।<br>⚠️ Minimum withdraw $0.10. After you confirm, admin approves and payment is sent.</p>
