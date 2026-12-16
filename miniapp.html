@@ -55,7 +55,7 @@ input{background:#0b111b;border-color:#263242;border-radius:12px}
 <div class="c"><b>➕ Add Offer</b><p class="muted">Paste link, contract, transaction hash, command or prompt with your referral. It will analyze shares, fee, pool and profit first.</p>
 <textarea id="offerInput" rows="5" style="width:100%;padding:12px;margin-top:8px;border:1px solid #26303d;border-radius:12px;background:#0d1117;color:#eee;font:inherit" placeholder="Link / contract / tx hash / command…"></textarea>
 <input id="offerBonus" placeholder="Bonus: 0.10 or 40% or 0">
-<button id="analyzeBtn">🔍 Analyze Offer</button><div id="analyzeOut"></div></div></section>
+<button id="analyzeBtn">🔍 Analyze Offer</button><button id="clearBtn" class="ghost">🧹 Clear</button><div id="analyzeOut"></div></div></section>
 <div id="modal"><div class="mbox"><b id="mTitle"></b><p class="big" id="mPct">0%</p><div class="bar"><i id="mBar"></i></div><div class="steps" id="mSteps"></div><p id="mResult"></p><button id="mClose" class="ghost" hidden>Close</button></div></div>
 <div id="maint"><div class="maintbox"><h3>🛠️ Bot update চলছে</h3><p class="muted">একটু অপেক্ষা করো। Update হয়ে গেলেই app নিজে নিজে চালু হয়ে যাবে।</p></div></div><nav><button data-t="home" class="on">🏠<br>Home</button><button data-t="offers">🎁<br>Offers</button><button data-t="wallet">👛<br>Wallet</button><button data-t="balance">💰<br>Balance</button><button data-t="manage" id="manageBtn" hidden>⚙️<br>Manage</button></nav>
 <script>
@@ -217,6 +217,7 @@ $('wdBtn').onclick=run(async()=>{const addr=$('wdAddr').value.trim();
  if(!/^0x[a-fA-F0-9]{40}$/.test(addr)){tg.showAlert('Please enter a valid BSC / EVM address.');return}
  tg.showConfirm('Withdraw $'+Number(state.balance||0).toFixed(2)+' to '+addr+'?',yes=>yes&&run(async()=>{
   await api('withdraw',{address:addr});tg.showAlert('Withdraw request sent. Admin will approve it.');await load(true)})());});
+$('clearBtn').onclick=()=>{$('offerInput').value='';$('analyzeOut').innerHTML=''};
 $('analyzeBtn').onclick=run(async()=>{const out=$('analyzeOut');out.innerHTML='<p class="muted">Analyzing…</p>';
  const r=await api('analyze',{input:$('offerInput').value});out.innerHTML='';
  const pre=el('pre',r.preview,out);pre.style.whiteSpace='pre-wrap';pre.style.font='12px system-ui';
@@ -224,7 +225,7 @@ $('analyzeBtn').onclick=run(async()=>{const out=$('analyzeOut');out.innerHTML='<
  const pub=(label,testOnly)=>{const b=el('button',label,out);
   b.onclick=()=>tg.showConfirm(label+'?',yes=>yes&&run(async()=>{
    await api('publish',{draft:r.draft,bonus:$('offerBonus').value.trim(),testOnly});
-   tg.showAlert('Offer added.');await load(true)})());};
+   tg.showAlert('Offer added.');$('offerInput').value='';$('analyzeOut').innerHTML='';await load(true)})());};
  pub('🧑‍💻 Test only (only me)',true);pub('🚀 Go live for all',false);});
 
 $('connectBtn').onclick=run(async()=>{$('connectBtn').disabled=true;
