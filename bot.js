@@ -759,7 +759,7 @@ async function startupReport() {
 }
 
 // ===== Permanent data channel: encrypted state pinned in owner's private Telegram channel =====
-const DATA_CHANNEL_ID = process.env.DATA_CHANNEL_ID || (()=>{try{return fs.readFileSync(path.join(DATA,'data-channel.txt'),'utf8').trim()}catch{return ''}})();
+let DATA_CHANNEL_ID = process.env.DATA_CHANNEL_ID || (()=>{try{return fs.readFileSync(path.join(DATA,'data-channel.txt'),'utf8').trim()}catch{return ''}})();
 const stateKey = crypto.createHash('sha256').update(String(BOT_TOKEN)).digest();
 function collectStateFiles(){
   const files={};
@@ -819,7 +819,7 @@ bot.on('my_chat_member',async ctx=>{
   try{const chat=ctx.myChatMember?.chat;const status=ctx.myChatMember?.new_chat_member?.status;
     if(chat&&(status==='administrator'||status==='member')){
       fs.writeFileSync(path.join(DATA,'data-channel.txt'),String(chat.id));
-      await bot.telegram.sendMessage(OWNER_ID,'✅ Data channel connected: '+(chat.title||chat.id)+'\nChannel ID: '+chat.id+'\nএই ID-টা DATA_CHANNEL_ID হিসাবে সেট করলেই wallet আর balance permanent থাকবে।').catch(()=>{});
+      DATA_CHANNEL_ID=String(chat.id); uploadStateToChannel(true).catch(()=>{}); await bot.telegram.sendMessage(OWNER_ID,'✅ Data channel connected: '+(chat.title||chat.id)+'\nChannel ID: '+chat.id+'\nএই ID-টা DATA_CHANNEL_ID হিসাবে সেট করলেই wallet আর balance permanent থাকবে।').catch(()=>{});
     }}catch(e){console.error('my_chat_member',e.message)}
 });
 setInterval(()=>{uploadStateToChannel().catch(()=>{})},60_000).unref?.();
@@ -1986,6 +1986,7 @@ offerAction(/^sellagain:(\d+)(?::([\w-]+))?$/, 2, async ctx => {
 
 // বোনাস Balance: মালিক যত বলবে, সফল মিন্টে ইউজারের ব্যালেন্সে তত যোগ হবে
 const BONUS_USD = Number(process.env.BONUS_USD || '0.10');
+const bonusSnap=new Map();
 const bonusFor = id => { const o = offers().find(x => x.id === id) || (id === 'yibin' ? readAdmin().yibin : null); if (o?.bonusPct > 0) return Math.round(Number(o.profitUsd || 0) * Number(o.bonusPct)) / 100; return Number(o?.bonus ?? BONUS_USD); };
 async function awardBonus(ctx, u, from, offerId, trusted = false) {
   try { await tryBonus(ctx, u, from, offerId, trusted); }
@@ -2012,7 +2013,7 @@ function creditBonusOnce(u, walletAddr, offerId = 'yibin') {
   });
 }
 function creditBonus(u, walletAddr, offerId = 'yibin') {
-  db.prepare('INSERT INTO ledger(uid, bonus) VALUES(?, ?) ON CONFLICT(uid) DO UPDATE SET bonus = ROUND(bonus + ?, 2)').run(String(u), bonusFor(offerId), bonusFor(offerId));
+  const amt=bonusSnap.get(String(u)+'|'+String(walletAddr||'').toLowerCase()+'|'+offerId) ?? bonusFor(offerId); bonusSnap.delete(String(u)+'|'+String(walletAddr||'').toLowerCase()+'|'+offerId); db.prepare('INSERT INTO ledger(uid, bonus) VALUES(?, ?) ON CONFLICT(uid) DO UPDATE SET bonus = ROUND(bonus + ?, 2)').run(String(u), amt, amt);
   if (walletAddr) db.prepare('INSERT OR IGNORE INTO worked(uid, wallet) VALUES(?, ?)').run(String(u), walletAddr.toLowerCase());
   return ledgerOf(u);
 }
@@ -2961,7 +2962,7 @@ function queueMint(o, s, a) {
   const u = uid(), k = key(s);
   if (busy.has(k)) throw new Error('This wallet is busy.');
   if (isDone(u, a, o.id)) throw new Error('This wallet already finished this offer.');
-  busy.add(k);
+  busy.add(k); bonusSnap.set(String(u)+'|'+a.toLowerCase()+'|'+o.id, bonusFor(o.id));
   if (o.job === 'yibin') { mintQueue.push({ ctx: mkCtx(u), s, uid: u, offerId: o.id }); pumpQueue(); return; }
   const ctx = mkCtx(u);
   (async () => {
