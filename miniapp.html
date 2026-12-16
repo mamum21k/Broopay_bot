@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;padding:14px 14px 86px;background:#0d1117;color:#f2f5f3;font:14px system-ui}
-h2{margin:4px 0 12px;font-size:20px}.c{background:#171d26;border:1px solid #26303d;border-radius:16px;padding:16px;margin-bottom:12px;animation:fade .18s ease}
+h2{margin:4px 0 12px;font-size:28px}.c{background:#171d26;border:1px solid #26303d;border-radius:16px;padding:16px;margin-bottom:12px;animation:fade .18s ease}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .big{font-size:30px;font-weight:800;margin:6px 0}.muted{color:#9aa4b2}.green{color:#a8e063}.warn{color:#ffd166}
 button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:12px;font:inherit;font-weight:800;background:#a8e063;color:#10200a;cursor:pointer;transition:transform .12s cubic-bezier(.34,1.56,.64,1),opacity .15s,box-shadow .12s}
@@ -140,13 +140,13 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
  const i=state.wallets.findIndex(y=>y.slot===row.slot);
  const back=()=>{const b=el('button','⬅️ Back',box);b.className='ghost';b.onclick=()=>drawOffers()};
  if(!row.eligible||!row.canMint&&!row.shortBnb){
-  const h=el('p','❌ Not eligible',box);h.style.cssText='color:#ff5c5c;font-size:20px;font-weight:800';
+  const h=el('p','❌ Not eligible',box);h.style.cssText='color:#ff5c5c;font-size:28px;font-weight:800';
   el('p','Wallet '+(i+1)+' · '+(row.why||'Already minted'),box);
   if(row.unsold)el('button','🔁 Sell Again',box).onclick=()=>tg.showConfirm('Sell now?',yes=>yes&&run(async()=>{
    await api('sell',{offerId:off.id,slot:row.slot,address:row.address});
    tg.showAlert('Selling started. BNB will return to this wallet.');})());
   back();return}
- const h=el('p','✅ Eligible',box);h.style.cssText='color:#a8e063;font-size:20px;font-weight:800';
+ const h=el('p','✅ Eligible',box);h.style.cssText='color:#a8e063;font-size:28px;font-weight:800';
  el('p','Wallet '+(i+1)+' · Minted '+(row.minted??0)+'/10',box);
  if(row.needBnb!=null)el('p','Needed: '+Number(row.needBnb).toFixed(6)+' BNB · You have: '+Number(row.bnb||0).toFixed(6)+' BNB',box);
  el('p','Approx profit: $'+Number(row.profit??off.profit??0).toFixed(2)+(row.bonus?' · Bonus: $'+Number(row.bonus).toFixed(2):''),box).className='muted';
