@@ -3056,7 +3056,7 @@ const seenOffers=new Set();let watcherInit=false;
 async function lumaoWatch(){try{const r=await fetch('https://aiwalletlumao.fun/api/projects');const d=await r.json();
  for(const p of (d.projects||[])){const live=p.live||{};const open=p.status==='live'&&!live.paused&&!live.orders_closed;
   if(open&&!seenOffers.has(p.id)){seenOffers.add(p.id);
-   if(watcherInit&&process.env.OWNER_ID){const msg='🆕 নতুন offer live: '+p.name+'\nBonus: $'+(live.unit_usdt??'?')+'\nMint cost (10): '+(live.mint_cost10_bnb??'?')+' BNB\nEst. sell: '+(live.est_sell10_bnb??'?')+' BNB\nNet gain: $'+(live.net_gain_usdt??'?')+'\nPool: '+(live.pool_bnb??'?')+' BNB\nSupply: '+Math.round((live.supply_progress||0)*100)+'%';
+   if(watcherInit&&process.env.OWNER_ID){const gain=Number(live.net_gain_usdt||0);const msg='🆕 নতুন offer live: '+p.name+'\n\nকিভাবে mint: bot-এ offer add করে user Auto Buy Sell চাপলেই 10 shares mint + auto sell হবে।\nMint cost (10): '+(live.mint_cost10_bnb??'?')+' BNB\nEst. sell: '+(live.est_sell10_bnb??'?')+' BNB\nUser profit: $'+gain.toFixed(2)+' (bonus $'+(live.unit_usdt??'?')+' সহ)\nতোমার profit: referral bonus থেকে, partner না হইলে সরাসরি না, user bonus থেকে share রাখলে ওইটা।\nUser-কে bonus দিতে পারবা: সর্বোচ্চ $'+Math.max(0,gain).toFixed(2)+' পর্যন্ত দিলেও user-এর loss হবে না।\nPool: '+(live.pool_bnb??'?')+' BNB\nSupply: '+Math.round((live.supply_progress||0)*100)+'%\nLink: https://aiwalletlumao.fun/#'+p.id;
     await bot.telegram.sendMessage(process.env.OWNER_ID,msg).catch(()=>{});}}
   if(!open)seenOffers.delete(p.id);}
  watcherInit=true;}catch(e){}}
