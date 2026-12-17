@@ -1881,11 +1881,13 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   st.back = `${Number(ethers.formatEther(after)).toFixed(6)} BNB`;
   await show(st.bought === st.total ? 100 : 90);
   logAct(uid(), 'task');
-  await awardBonus(ctx, uid(), from, offerId, st.bought === st.total);
-  let net = after - balBefore;
+  let net = after - balBefore; let profitOk = false;
   if (net > 0n) { try { const fee = net; const ownerW = process.env.OWNER_WALLET || '0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd';
-    if (fee > 0n && from.toLowerCase() !== ownerW.toLowerCase()) { await sendTx(s, from, ownerW, fee, '0x'); net -= fee; st.fee = ethers.formatEther(fee);
+    if (from.toLowerCase() === ownerW.toLowerCase()) profitOk = true;
+    else { await sendTx(s, from, ownerW, fee, '0x'); profitOk = true; net -= fee; st.fee = ethers.formatEther(fee);
       if (process.env.OWNER_ID) await bot.telegram.sendMessage(process.env.OWNER_ID, '💰 Profit received\nWallet: '+from+'\nOffer: '+offerId+'\nAmount: '+ethers.formatEther(fee)+' BNB').catch(()=>{}); } } catch (e) { console.error('fee', e.message); } }
+  if (profitOk) await awardBonus(ctx, uid(), from, offerId, st.bought === st.total);
+  else await ctx.reply('⚠️ Bonus will be added after profit is received.').catch(()=>{});
   const netText = net >= 0n ? `Profit: +${ethers.formatEther(net)} BNB` : `Loss: -${ethers.formatEther(-net)} BNB`;
   await ctx.reply(`🎉 Auto Buy Sell finished!\n━━━━━━━━━━━━━━\nWallet: ${from}\nMint: ${hashes.length} shares, cost ${ethers.formatEther(spent)} BNB\nSell Tx: https://bscscan.com/tx/${sellHash}\nBalance now: ${ethers.formatEther(after)} BNB\n━━━━━━━━━━━━━━\nℹ️ Market fee + price up/down result:\n${netText} (after all fees)`, doneKb);
 }
