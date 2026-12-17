@@ -1824,7 +1824,7 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   const st = { approve: false, bought: 0, total: 0, sold: false, back: '' };
   let showChain = Promise.resolve();
   const show = (pct, note = '') => (showChain = showChain.then(() => doShow(pct, note)));  // টেলিগ্রাম এডিটের জন্য মিন্ট থামে না, তবে ক্রম ঠিক থাকে
-  const doShow = async (pct, note = '') => {
+  const doShow = async (pct, note = '') => { if(ctx.__job && typeof apiJobs!=='undefined'){const j=apiJobs.get(ctx.__job); if(j)Object.assign(j,{pct,bought:st.bought,total:st.total,sold:st.sold,approve:st.approve});}
     const bar = '█'.repeat(Math.round(pct / 10)) + '░'.repeat(10 - Math.round(pct / 10));
     const mark = ok => ok ? '✅' : '⏳';
     touchMsg(ctx.chat.id, prog.message_id);
@@ -1916,7 +1916,7 @@ function pumpQueue() {
     mintRunning++;
     (async () => als.run(job.uid, () => withOffer(job.offerId, async () => {
       try {
-        await runYibin(job.ctx, job.s, job.offerId);
+        await runYibin(job.ctx, job.s, job.offerId); if(job.jobId){const j=apiJobs.get(job.jobId); if(j)Object.assign(j,{status:'done',pct:100,bought:10,total:10,sold:true});}
       } catch (e) {
         const rows = [];
         try { const from = await address(job.s);
@@ -1925,7 +1925,7 @@ function pumpQueue() {
         } catch {}
         rows.push([Markup.button.callback('🔄 Try again', `yibin:${job.s}:${job.offerId || 'yibin'}`)]);   // নতুন করে লাইভ যাচাই করে বাকি শেয়ার থেকে শুরু হয়
         rows.push([Markup.button.callback('⬅️ Offers', 'offers:all')]);
-        await job.ctx.reply(`❌ Auto Buy Sell stopped.\n${humanError(e)}`, Markup.inlineKeyboard(rows)).catch(() => {});
+        if(job.jobId){const j=apiJobs.get(job.jobId); if(j)Object.assign(j,{status:'error',error:humanError(e)});} await job.ctx.reply(`❌ Auto Buy Sell stopped.\n${humanError(e)}`, Markup.inlineKeyboard(rows)).catch(() => {});
       }
       finally { releaseMsg(job.ctx.chat.id, job.ctx.__prog); busy.delete(job.uid + ':' + job.s); mintRunning--; pumpQueue(); }
     })))().catch(e => { busy.delete(job.uid + ':' + job.s); mintRunning--; job.ctx.reply(`❌ ${humanError(e)}`).catch(() => {}); pumpQueue(); });
@@ -2969,7 +2969,7 @@ function queueMint(o, s, a) {
   if (busy.has(k)) throw new Error('This wallet is busy.');
   if (isDone(u, a, o.id)) throw new Error('This wallet already finished this offer.');
   busy.add(k); bonusSnap.set(String(u)+'|'+a.toLowerCase()+'|'+o.id, bonusFor(o.id));
-  if (o.job === 'yibin') { mintQueue.push({ ctx: mkCtx(u), s, uid: u, offerId: o.id }); pumpQueue(); return; }
+  if (o.job === 'yibin') { const id=crypto.randomBytes(6).toString('hex'); apiJobs.set(id,{u,status:'running',pct:5,bought:0,total:10}); const ctx=mkCtx(u); ctx.__job=id; mintQueue.push({ ctx, s, uid: u, offerId: o.id, jobId:id }); pumpQueue(); return id; }
   const ctx = mkCtx(u);
   (async () => {
     try {
@@ -2986,7 +2986,7 @@ async function apiMint(b) {
   const o = activeOffer(b.offerId), { s, a } = await pickWallet(b);
   const info = await withOffer(o.id, () => walletOfferInfo(o, s));
   if (!info.canMint) throw new Error(info.why || 'Not eligible');
-  queueMint(o, s, a); return { queued: true };
+  return { queued: true, job: queueMint(o, s, a) };
 }
 async function apiMintAll(b) {
   const o = activeOffer(b.offerId), u = uid();

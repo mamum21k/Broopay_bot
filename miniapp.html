@@ -250,12 +250,13 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
   const b=el('button','✅ Confirm Auto Buy Sell',box);b.disabled=true;back();return}
  el('p','✅ Balance OK',box).className='green';el('p','⚠️ Price can move up or down. Keep a little extra BNB so mint does not fail.',box).className='warn';
  el('button',row.minted>0?'🔄 Try Again · Mint Remaining':'✅ Confirm Auto Buy Sell',box).onclick=()=>clayConfirm('Start Auto Buy Sell?',yes=>yes&&run(async()=>{
-  await api('mint',{offerId:off.id,slot:row.slot,address:row.address});
-  const set=progress('⚡ Auto Buy Sell',['Approve','Mint 0/10','Sell','BNB back to wallet']);let n=0;
-  const iv=setInterval(run(async()=>{if(++n>36){clearInterval(iv);set(90,2,'Still working. Check bot chat.');return}
-   const r2=await api('offer_check',{offerId:off.id});const row2=r2.rows.find(y=>y.slot===row.slot);
-   if(row2)set(Math.min(95,10+((row2.minted||0)/10)*80),row2.unsold?2:1);
-   if(row2&&!row2.canMint&&!row2.unsold){clearInterval(iv);set(100,4,'Mint successful. Transaction ID is in bot chat.');await load(true)}}),5000);})());
+  const mr=await api('mint',{offerId:off.id,slot:row.slot,address:row.address});
+  const steps=['Approve','Mint 0/10','Sell','BNB back to wallet'];const set=progress('⚡ Auto Buy Sell',steps);let n=0;
+  const iv=setInterval(run(async()=>{if(++n>60){clearInterval(iv);set(90,2,'Still working.');return}
+   const j=await api('job',{id:mr.job});steps[1]='Mint '+(j.bought||0)+'/'+(j.total||10);
+   set(j.pct||10,j.sold?3:(j.bought>=10?2:(j.approve?1:0)));
+   if(j.status==='done'){clearInterval(iv);set(100,4,'Mint successful. Bonus added. Sell transaction ID is in bot chat.');await load(true)}
+   if(j.status==='error'){clearInterval(iv);set(j.pct||10,1,j.error||'Stopped. Tap Try Again.')}}),2000);})());
  back();}
 function progress(title,steps){$('modal').classList.add('on');$('mTitle').textContent=title;$('mClose').hidden=true;$('mResult').textContent='';
  const set=(pct,done,result)=>{$('mPct').textContent=pct+'%';$('mBar').style.width=pct+'%';
