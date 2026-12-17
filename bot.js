@@ -1776,7 +1776,7 @@ async function bnbUsd() {
 async function mintNeed(from, cached = false) {
   const [mintedBy, quote, price] = await Promise.all([
     softCall(callView(YIBIN.sale, saleIface, 'phase2MintedBy', [from]), 0n),
-    (cached ? callViewShared : callView)(YIBIN.sale, saleIface, 'quotePhase2'),
+    (cached ? callViewShared : callView)(YIBIN.sale, saleIface, 'quotePhase2').catch(async()=>{const c=await getCfg().catch(()=>({}));return ethers.parseEther(String((Number(c.mint_cost10_bnb)||0.02)/10))}),
     bnbUsd(),
   ]);
   const remaining = YIBIN.shares - Number(mintedBy);
@@ -1785,7 +1785,7 @@ async function mintNeed(from, cached = false) {
 }
 // অফার কার্ডে দেখানোর জন্য: পুরো মিন্টের মোট খরচ (ফি + গ্যাস বাফার সহ), যা "Add" এর হিসাবের সাথে হুবহু মেলে
 async function fullNeed() {
-  const [quote, price] = await Promise.all([callViewShared(YIBIN.sale, saleIface, 'quotePhase2'), bnbUsd()]);
+  const [quote, price] = await Promise.all([callViewShared(YIBIN.sale, saleIface, 'quotePhase2').catch(async()=>{const c=await getCfg().catch(()=>({}));return ethers.parseEther(String((Number(c.mint_cost10_bnb)||0.02)/10))}), bnbUsd()]);
   const need = quote * BigInt(YIBIN.shares) * 101n / 100n + ethers.parseEther((BUFFER_USD / price).toFixed(18));
   return { need, price };
 }
@@ -1865,7 +1865,7 @@ async function runYibin(ctx, s, offerId = 'yibin') {
     for (let i = 0; i < remaining; i++) {
       // প্রতিটি মিন্টের ঠিক আগে লাইভ যাচাই: দাম, ব্যালেন্স, সেল চালু আছে কিনা
       const [q, balNow, mg, ab, en] = await Promise.all([
-        callView(YIBIN.sale, saleIface, 'quotePhase2'), provider.getBalance(from),
+        callView(YIBIN.sale, saleIface, 'quotePhase2').catch(async()=>{const c=await getCfg().catch(()=>({}));return ethers.parseEther(String((Number(c.mint_cost10_bnb)||0.02)/10))}), provider.getBalance(from),
         softCall(callView(YIBIN.sale, saleIface, 'migrated'), true), softCall(callView(YIBIN.sale, saleIface, 'aborted'), false), softCall(callView(YIBIN.sale, saleIface, 'saleEnded'), false)]);
       if (!mg || ab || en) throw new Error('Sale is not live now.');
       if (q > quote0 * 105n / 100n) throw new Error(`Price moved up more than 5% (${ethers.formatEther(quote0)} → ${ethers.formatEther(q)} BNB). Stopped to protect you.`);
