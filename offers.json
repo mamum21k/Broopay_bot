@@ -17,5 +17,20 @@
     "rewardEn": "Mint cost back + bonus (est. sell 0.0041 BNB)",
     "bonusEn": "Referral bonus system live (auto payout)",
     "profitUsd": 0.07
+  },
+  {
+    "id": "miexiangxiang",
+    "title": "咩祥祥 Mint (10 shares)",
+    "bonus": 1.5,
+    "active": true,
+    "job": "yibin",
+    "shares": 10,
+    "sale": "0xb70910094FDC0AFF860aA5D3D70c921E035FA6BE",
+    "token": "0x639f7B0297F9B59b136803c4ea0886a64D612027",
+    "api": "https://aiwalletlumao.fun/x/miexiangxiang/api",
+    "referrer": "0x05502BAE9E83CaDa9826b93f8b24fd282184E361",
+    "subsidyUsdt": 2,
+    "costBnb": "0.02",
+    "link": "https://aiwalletlumao.fun/#miexiangxiang"
   }
 ]

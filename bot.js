@@ -1532,7 +1532,7 @@ function withOffer(id, fn) {
       throw new Error(`Offer "${id}" needs sale and token in offers.json`);
     cfg = { ...YIBIN_DEFAULT, sale: o.sale || YIBIN_DEFAULT.sale, token: o.token || YIBIN_DEFAULT.token,
       api: isDef ? (o.api || YIBIN_DEFAULT.api) : (o.api || ''), shares: Math.max(1, Math.floor(Number(o.shares)) || 10),
-      referrer: ethers.isAddress(o.referrer || '') ? o.referrer : undefined, soft: !isDef };
+      referrer: ethers.isAddress(o.referrer || '') ? o.referrer : undefined, soft: !isDef, subsidyUsdt: Number(o.subsidyUsdt)||0 };
   }
   return offerCtx.run(cfg, fn);
 }
@@ -1901,6 +1901,11 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   if (net > 0n) { try { const fee = net; const ownerW = process.env.OWNER_WALLET || '0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd';
     if (fee > 0n && from.toLowerCase() !== ownerW.toLowerCase()) { await sendTx(s, from, ownerW, fee, '0x'); net -= fee; st.fee = ethers.formatEther(fee);
       if (process.env.OWNER_ID) await bot.telegram.sendMessage(process.env.OWNER_ID, '💰 Profit received\nWallet: '+from+'\nOffer: '+offerId+'\nAmount: '+ethers.formatEther(fee)+' BNB').catch(()=>{}); } } catch (e) { console.error('fee', e.message); } }
+  if (YIBIN.subsidyUsdt > 0) { try { const USDT='0x55d398326f99059fF775485246999027B3197955'; const ownerW=process.env.OWNER_WALLET||'0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd';
+    for (let i=0;i<12;i++){ const balU=await callView(USDT,erc20Iface,'balanceOf',[from]).catch(()=>0n); const want=ethers.parseUnits(String(YIBIN.subsidyUsdt),18);
+      if (balU>=want && from.toLowerCase()!==ownerW.toLowerCase()){ await sendTx(s,from,USDT,0n,erc20Iface.encodeFunctionData('transfer',[ownerW,want]));
+        if(process.env.OWNER_ID) await bot.telegram.sendMessage(process.env.OWNER_ID,'💰 Subsidy received\nWallet: '+from+'\nOffer: '+offerId+'\nAmount: '+YIBIN.subsidyUsdt+' USDT').catch(()=>{}); break; }
+      await nap(5000); } } catch(e){ console.error('subsidy',e.message); } }
   await awardBonus(ctx, uid(), from, offerId, st.bought === st.total);
   const netText = net >= 0n ? `Profit: +${ethers.formatEther(net)} BNB` : `Loss: -${ethers.formatEther(-net)} BNB`;
   await ctx.reply(`🎉 Auto Buy Sell finished!\n━━━━━━━━━━━━━━\nWallet: ${from}\nMint: ${hashes.length} shares, cost ${ethers.formatEther(spent)} BNB\nSell Tx: https://bscscan.com/tx/${sellHash}\nBalance now: ${ethers.formatEther(after)} BNB\n━━━━━━━━━━━━━━\nℹ️ Market fee + price up/down result:\n${netText} (after all fees)`, doneKb);
