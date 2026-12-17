@@ -189,8 +189,7 @@ function drawOffers(){const ol=$('offerList');ol.innerHTML='';const ov=()=>{cons
   el('p','Bonus $'+Number(off.bonus||0).toFixed(2)+' · Mint + auto sell inside this app',c).className='muted';
   if(off.paused){el('p','⏸ This offer is closed right now. You will be notified when it opens again.',c).className='warn';return}
   const box=el('div','',c);
-  const ab=el('button','⚡ Auto Buy Sell',c);ab.onclick=run(async()=>{ab.remove();
-   if(!state.wallets.length){clayAlert('Connect a wallet first.');go('wallet');return}
+  const ab=el('button','⚡ Auto Buy Sell',c);ab.onclick=run(async()=>{if(!state.wallets.length){clayAlert('Connect a wallet first.');go('wallet');return}
    if(state.wallets.length===1){await offerFlow(off,box,state.wallets[0]);return}
    box.innerHTML='';el('p','Which wallet do you want to use?',box);
    state.wallets.forEach((x,i)=>{const b=el('button','Wallet '+(i+1)+(x.name?' · '+x.name:''),box);b.className='ghost';
