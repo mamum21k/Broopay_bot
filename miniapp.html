@@ -110,7 +110,7 @@ const tg=Telegram.WebApp,$=id=>document.getElementById(id);tg.ready();tg.expand(
 let state=null,qrUrl=null,poll=null,loadedAt=0;
 async function api(p,body){const r=await fetch('/api/'+p,{method:'POST',headers:{'x-init-data':tg.initData,'content-type':'application/json'},body:JSON.stringify(body||{})});
 const j=await r.json().catch(()=>null);if(r.status>=500||!j){document.getElementById('maint').classList.add('on');setTimeout(()=>location.reload(),8000);throw new Error('Bot update চলছে, একটু অপেক্ষা করো।')}document.getElementById('maint').classList.remove('on');if(!r.ok)throw new Error(j.error||'Something went wrong. Please try again.');return j}
-const run=fn=>async()=>{try{await fn()}catch(e){tg.showAlert(e.message)}};
+const run=fn=>async()=>{try{await fn()}catch(e){clayAlert(/Network/.test(e.message)?'Your BNB or token amount is too low, or this token has no pool / is not listed yet.':e.message)}};
 function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 function go(t){document.querySelectorAll('section,nav button').forEach(e=>e.classList.remove('on'));
 $(t).classList.add('on');document.querySelector('nav button[data-t="'+t+'"]').classList.add('on');
@@ -148,8 +148,8 @@ function drawWallets(){const wl=$('walletList');wl.innerHTML='';
    state.offers.forEach(off=>{el('p',off.title,p);
     el('button','⚡ Auto Buy Sell',p).onclick=run(async()=>offerFlow(off,p,x));});});
   const d=el('button','🔌 Disconnect',c);d.className='discBtn';d.style.cssText='background:#2b1418;color:#ff6b6b;border:1px solid #4a1f28;box-shadow:none';
-  d.onclick=()=>tg.showConfirm('Disconnect Wallet '+(i+1)+'?',yes=>yes&&run(async()=>{
-   await api('disconnect',{slot:x.slot,address:x.address});tg.showAlert('Disconnected');await load(true)})());});}
+  d.onclick=()=>clayConfirm('Disconnect Wallet '+(i+1)+'?',yes=>yes&&run(async()=>{
+   await api('disconnect',{slot:x.slot,address:x.address});clayAlert('Disconnected');await load(true)})());});}
 async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="muted">Loading tokens…</p>';
  const r=await api('tokens',{slot:x.slot,address:x.address});p.innerHTML='';
  el('b',(mode==='swap'?'🔄 Swap':'↗️ Transfer')+' · Wallet '+(i+1),p);
@@ -164,7 +164,7 @@ async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="mute
   el('button','Check best price',p).onclick=run(async()=>{out.textContent='Checking PancakeSwap and Relay…';
    const q=await api('swap_best',{slot:x.slot,address:x.address,addr:sel.value,pct,quoteOnly:true});
    out.textContent='Best: '+q.venue+' · '+q.amount+' '+q.sym+' → ≈ '+Number(q.out).toFixed(q.dst==='BNB'?6:4)+' '+q.dst+' · Fee ≈ $'+Number(q.fee).toFixed(4);});
-  el('button','✅ Confirm Swap',p).onclick=()=>tg.showConfirm('Swap '+pct+'% now?',yes=>yes&&run(async()=>{
+  el('button','✅ Confirm Swap',p).onclick=()=>clayConfirm('Swap '+pct+'% now?',yes=>yes&&run(async()=>{
    const r=await api('swap_best',{slot:x.slot,address:x.address,addr:sel.value,pct});jobProgress('🔄 Swap',['Approve','Swap','Confirm'],r.job);})());
  }else{
   const dest=el('select','',p);
@@ -179,7 +179,7 @@ async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="mute
    b.onclick=()=>{pct=v;custom=false;[...pcts.children].forEach(c=>c.className='ghost');b.className=''}});
   const amt=el('input','',p);amt.placeholder='Custom amount';amt.inputMode='decimal';
   amt.oninput=()=>{custom=!!amt.value.trim()};
-  el('button','✅ Confirm Transfer',p).onclick=()=>tg.showConfirm('Transfer now?',yes=>yes&&run(async()=>{
+  el('button','✅ Confirm Transfer',p).onclick=()=>clayConfirm('Transfer now?',yes=>yes&&run(async()=>{
    const body={slot:x.slot,address:x.address,addr:sel.value,to:to.value.trim()};
    if(custom)body.amount=amt.value.trim();else body.pct=pct;
    const r=await api('transfer_token',body);jobProgress('↗️ Transfer',['Prepare','Send','Confirm'],r.job);})());}}
@@ -190,7 +190,7 @@ function drawOffers(){const ol=$('offerList');ol.innerHTML='';const ov=()=>{cons
   if(off.paused){el('p','⏸ This offer is closed right now. You will be notified when it opens again.',c).className='warn';return}
   const box=el('div','',c);
   const ab=el('button','⚡ Auto Buy Sell',c);ab.onclick=run(async()=>{ab.remove();
-   if(!state.wallets.length){tg.showAlert('Connect a wallet first.');go('wallet');return}
+   if(!state.wallets.length){clayAlert('Connect a wallet first.');go('wallet');return}
    if(state.wallets.length===1){await offerFlow(off,box,state.wallets[0]);return}
    box.innerHTML='';el('p','Which wallet do you want to use?',box);
    state.wallets.forEach((x,i)=>{const b=el('button','Wallet '+(i+1)+(x.name?' · '+x.name:''),box);b.className='ghost';
@@ -206,9 +206,9 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
   const wp=el('span','👛 Wallet '+(i+1)+' · '+(row.why||'Already minted'),st);wp.className='wpill';
   const kv=(a,b)=>{const d=el('div','',box);d.className='kv';el('span',a,d);el('b',b,d)};
   kv('Mint Status:','Completed ('+(row.minted??10)+'/10)');kv('Est. Network Fee:','<$0.01');
-  if(row.unsold)el('button','🔁 Sell Again',box).onclick=()=>tg.showConfirm('Sell now?',yes=>yes&&run(async()=>{
+  if(row.unsold)el('button','🔁 Sell Again',box).onclick=()=>clayConfirm('Sell now?',yes=>yes&&run(async()=>{
    await api('sell',{offerId:off.id,slot:row.slot,address:row.address});
-   tg.showAlert('Selling started. BNB will return to this wallet.');})());
+   clayAlert('Selling started. BNB will return to this wallet.');})());
   back();return}
  const st=el('div','',box);st.className='status good';el('h3','✅ Eligible',st);
  const wp=el('span','👛 Wallet '+(i+1)+' · Ready to mint',st);wp.className='wpill';
@@ -230,7 +230,7 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
  if(row.shortBnb){el('p','⚠️ BNB is short. Please deposit '+Number(row.shortBnb).toFixed(6)+' BNB more, then mint can start.',box).className='warn';
   const b=el('button','✅ Confirm Auto Buy Sell',box);b.disabled=true;back();return}
  el('p','✅ Balance OK',box).className='green';el('p','⚠️ Price can move up or down. Keep a little extra BNB so mint does not fail.',box).className='warn';
- el('button',row.minted>0?'🔄 Try Again · Mint Remaining':'✅ Confirm Auto Buy Sell',box).onclick=()=>tg.showConfirm('Start Auto Buy Sell?',yes=>yes&&run(async()=>{
+ el('button',row.minted>0?'🔄 Try Again · Mint Remaining':'✅ Confirm Auto Buy Sell',box).onclick=()=>clayConfirm('Start Auto Buy Sell?',yes=>yes&&run(async()=>{
   await api('mint',{offerId:off.id,slot:row.slot,address:row.address});
   const set=progress('⚡ Auto Buy Sell',['Approve','Mint','Sell','BNB back to wallet']);let n=0;
   const iv=setInterval(run(async()=>{if(++n>36){clearInterval(iv);set(90,2,'Still working. Check bot chat.');return}
@@ -262,7 +262,7 @@ async function drawManage(){const r=await api('manage');const box=$('manageList'
   const row=el('div','',c);row.style.display='grid';row.style.gridTemplateColumns='1fr 1fr';row.style.gap='8px';
   const act=(label,action,confirm)=>{const b=el('button',label,row);b.className='ghost';
    b.onclick=()=>{const go2=run(async()=>{await api('manage_action',{id:o.id,action});await load(true)});
-    confirm?tg.showConfirm(confirm,yes=>yes&&go2()):go2()};};
+    confirm?clayConfirm(confirm,yes=>yes&&go2()):go2()};};
   if(o.ownerOnly)act('🚀 Live for Everyone','golive','Make this offer live for all users?');
   if(o.paused||o.closed)act('▶️ Resume','resume');else act('⏸ Pause','pause');
   act('⛔ Close','close','Close this offer for all users?');
@@ -271,25 +271,25 @@ async function drawManage(){const r=await api('manage');const box=$('manageList'
   bn.onclick=run(async()=>{const v=prompt('Bonus: 0.10 or 40% or 0');if(v==null)return;
    await api('manage_action',{id:o.id,action:'bonus',value:v});await load(true)});});}
 $('wdBtn').onclick=run(async()=>{const addr=$('wdAddr').value.trim();
- if(!/^0x[a-fA-F0-9]{40}$/.test(addr)){tg.showAlert('Please enter a valid BSC / EVM address.');return}
- tg.showConfirm('Withdraw $'+Number(state.balance||0).toFixed(2)+' to '+addr+'?',yes=>yes&&run(async()=>{
-  await api('withdraw',{address:addr});tg.showAlert('Withdraw request sent. Admin will approve it.');await load(true)})());});
+ if(!/^0x[a-fA-F0-9]{40}$/.test(addr)){clayAlert('Please enter a valid BSC / EVM address.');return}
+ clayConfirm('Withdraw $'+Number(state.balance||0).toFixed(2)+' to '+addr+'?',yes=>yes&&run(async()=>{
+  await api('withdraw',{address:addr});clayAlert('Withdraw request sent. Admin will approve it.');await load(true)})());});
 $('clearBtn').onclick=()=>{$('offerInput').value='';$('analyzeOut').innerHTML=''};
 $('analyzeBtn').onclick=run(async()=>{const out=$('analyzeOut');out.innerHTML='<p class="muted">Analyzing…</p>';
  const r=await api('analyze',{input:$('offerInput').value});out.innerHTML='';
  const pre=el('pre',r.preview,out);pre.style.whiteSpace='pre-wrap';pre.style.font='12px system-ui';
  if(r.bad){el('p','This offer cannot go live yet. Fix the problem above.',out).className='warn';return}
  const pub=(label,testOnly)=>{const b=el('button',label,out);
-  b.onclick=()=>tg.showConfirm(label+'?',yes=>yes&&run(async()=>{
+  b.onclick=()=>clayConfirm(label+'?',yes=>yes&&run(async()=>{
    await api('publish',{draft:r.draft,bonus:$('offerBonus').value.trim(),testOnly});
-   tg.showAlert('Offer added.');$('offerInput').value='';$('analyzeOut').innerHTML='';await load(true)})());};
+   clayAlert('Offer added.');$('offerInput').value='';$('analyzeOut').innerHTML='';await load(true)})());};
  pub('🧑‍💻 Test only (only me)',true);pub('🚀 Go live for all',false);});
 
 $('connectBtn').onclick=run(async()=>{$('connectBtn').disabled=true;
  try{const q=await api('connect');qrUrl=q.url;$('qrImg').src=q.qr;$('qrCode').textContent=q.code||'';$('qrBox').hidden=false;
   $('connSt').textContent='Waiting for connection…';
   clearInterval(poll);poll=setInterval(run(async()=>{const s=await api('connect_status');
-   if(s.status==='ok'){clearInterval(poll);$('qrBox').hidden=true;tg.showAlert('✅ Wallet connected');await load(true)}
+   if(s.status==='ok'){clearInterval(poll);$('qrBox').hidden=true;clayAlert('✅ Wallet connected');await load(true)}
    else if(s.status==='failed'){clearInterval(poll);$('connSt').textContent=s.error||'Connection failed. Please try again.'}}),2000);}
  finally{$('connectBtn').disabled=false}});
 $('newQrBtn').onclick=()=>$('connectBtn').click();
