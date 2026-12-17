@@ -1443,7 +1443,6 @@ async function watchConnect(ctx, ownerUid, s, id, qrMsgId, gen) {
       release(); fs.rmSync(path.join(userDir(ownerUid), `w${s}`), { recursive: true, force: true });
       return ctx.reply(`⚠️ Wallet was not connected. Tap Connect again.\n${netHint(lastErr).replace(/[{}"\n]+/g, ' ').slice(0, 150)}`, menu());
     }
-    connectCooldown.delete(Number(ownerUid));   // সফল কানেক্টের পর পরের ওয়ালেট সাথে সাথে নেওয়া যাবে
     markReal(ownerUid, s); addrCache.delete(k); delete addrDisk[k]; names.delete(k);
     online.set(k, true); sessCache.set(k, { ok: true, at: Date.now() });
     const num = slots().filter(x => x < s).length + 1;
@@ -1496,7 +1495,6 @@ bot.action('connect', async ctx => {
   } catch (e) {
     busy.delete(key(s));
     connecting.delete(key(s));
-    connectCooldown.delete(ctx.from.id);
     fs.rmSync(path.join(userDir(uid()), `w${s}`), { recursive: true, force: true });
     await ctx.reply(`❌ ${netHint(e.message)}`);
   }
@@ -2802,7 +2800,6 @@ async function apiConnect() {
     st.qr = await QRCode.toDataURL(st.url, { width: 480, margin: 1 });
     st.status = 'pending';
   } catch (e) {
-    clean(); fs.rmSync(dir, { recursive: true, force: true }); st.status = 'failed'; st.error = netHint(e.message); connectCooldown.delete(Number(u));
     throw new Error(st.error);
   }
   baw(u, s, 'auth', 'verify', '--qrCodeId', find(r, 'qrCodeId'))
