@@ -910,7 +910,7 @@ async function bawOnce(ownerUid, slot, args) {
   for (const k of ['http_proxy','https_proxy','HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','all_proxy','NO_PROXY','no_proxy','NODE_EXTRA_CA_CERTS','NODE_USE_ENV_PROXY']) if (process.env[k]) { env[k] = process.env[k]; if (/proxy/i.test(k) && !/no_proxy|NODE_USE/i.test(k)) hasProxy = true; }
   if (hasProxy) env.NODE_USE_ENV_PROXY = '1';  // baw (Node) প্রক্সি মানবে
   try {
-    const { stdout } = await run(process.execPath, [BAW_JS, ...args, '--json'], { env, timeout: 330_000 });
+    const { stdout } = await run(process.execPath, [BAW_JS, ...args, '--json'], { env, timeout: 60_000 });
     const out = JSON.parse(stdout);
     if (out.success === false) throw new Error(JSON.stringify(out.error ?? out));
     return out;
@@ -1829,7 +1829,7 @@ async function runYibin(ctx, s, offerId = 'yibin') {
     const mark = ok => ok ? '✅' : '⏳';
     touchMsg(ctx.chat.id, prog.message_id);
     await ctx.telegram.editMessageText(ctx.chat.id, prog.message_id, undefined,
-      `${pct}%\n${bar}\n\n${mark(st.approve)} Approve\n${mark(st.total > 0 && st.bought === st.total)} Buy ${st.bought}/${st.total}\n` +
+      `${pct}%\n${bar}\n\n${mark(st.approve)} Approve\n${mark(st.total > 0 && st.bought === st.total)} Mint ${st.bought}/${st.total}\n` +
       `${mark(st.sold)} Sell\n${mark(st.back)} BNB back to wallet${st.back ? `: ${st.back}` : ''}${note ? `\n\n${note}` : ''}`).catch(() => {});
   };
   const from = await address(s);
@@ -1863,15 +1863,7 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   show(10);
   try {
     for (let i = 0; i < remaining; i++) {
-      // প্রতিটি মিন্টের ঠিক আগে লাইভ যাচাই: দাম, ব্যালেন্স, সেল চালু আছে কিনা
-      const [q, balNow, mg, ab, en] = await Promise.all([
-        callView(YIBIN.sale, saleIface, 'quotePhase2').catch(async()=>{const c=await getCfg().catch(()=>({}));return ethers.parseEther(String((Number(c.mint_cost10_bnb)||0.02)/10))}), provider.getBalance(from),
-        softCall(callView(YIBIN.sale, saleIface, 'migrated'), true), softCall(callView(YIBIN.sale, saleIface, 'aborted'), false), softCall(callView(YIBIN.sale, saleIface, 'saleEnded'), false)]);
-      if (!mg || ab || en) throw new Error('Sale is not live now.');
-      if (q > quote0 * 105n / 100n) throw new Error(`Price moved up more than 5% (${ethers.formatEther(quote0)} → ${ethers.formatEther(q)} BNB). Stopped to protect you.`);
-      const value = q * 102n / 100n;
-      if (balNow < value + gasReserve / 2n) throw new Error(`Balance too low for the next mint at live price (${ethers.formatEther(q)} BNB per share).`);
-      let mh; try { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('mintPhase2', [referrer])); }
+      const q=quote0; const value=q*102n/100n; let mh; try { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('mintPhase2', [referrer])); }
       catch { try { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('mint', [referrer])); }
       catch { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('buy', [referrer])); } }
       hashes.push(mh);
