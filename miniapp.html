@@ -93,7 +93,7 @@ body{color:#4a5d43}h1,h2,h3,.big{color:#4a5d43}.muted{color:#789575!important}
 <div class="c"><b>Binance Agent Wallet</b><p class="muted">Scan the QR in Binance app. It connects automatically, no code needed.</p>
 <button id="connectBtn">🔗 Connect Wallet</button>
 <div id="qrBox" hidden><img id="qrImg"><p id="qrCode" style="text-align:center;font-size:22px;font-weight:800;letter-spacing:4px"></p><button id="openBtn" style="background:linear-gradient(180deg,#ffd83d,#f0b90b);color:#3c2d00">◆ Connect in Binance</button><button id="newQrBtn" class="ghost">🔄 New QR</button><p id="connSt" class="muted">Waiting for connection…</p></div></div>
-<div id="walletList"></div></section>
+<div class="c" id="secureCard"><b>🔒 Secure Connection</b><p><b>How Connection Works</b></p><p>1. Tap Connect Wallet above</p><p>2. Approve connection in Binance App</p><p>3. Ready to Mint & Earn</p><p class="muted">Non-custodial connection • Your funds remain safe in your Binance account.</p></div><div class="c" id="supportCard"><b>Supported Exchanges: ◆ Binance</b><p>Need help connecting? <a href="#" id="guideLink">View Guide</a> <span id="guideArrow"></span></p><div id="guideSteps" hidden><p>1. Open Binance app</p><p>2. Tap Connect Wallet in this bot</p><p>3. Scan the QR code</p><p>4. Approve the connection</p><p>5. Wait for Wallet connected</p><p>6. Ready to Mint & Earn</p></div></div><div id="walletList"></div></section>
 <section id="balance"><h2>💰 Balance</h2><div class="c balcard"><div class="coin">$</div><div class="muted">Bonus balance</div><div class="big" id="bal2">$0.00</div>
 <div class="muted" id="worked2"></div><p class="warnbox">🔔 আপনাদের কাজ শেষ হয়ে গেলে account থেকে balance withdraw করে ফেলবেন।<br>⚠️ Minimum withdraw $0.10. After you confirm, admin approves and payment is sent.</p>
 <input id="wdAddr" placeholder="BSC / EVM address 0x…">
@@ -104,7 +104,7 @@ body{color:#4a5d43}h1,h2,h3,.big{color:#4a5d43}.muted{color:#789575!important}
 <input id="offerBonus" placeholder="Bonus: 0.10 or 40% or 0">
 <button id="analyzeBtn">🔍 Analyze Offer</button><button id="clearBtn" class="ghost">🧹 Clear</button><div id="analyzeOut"></div></div></section>
 <div id="modal"><div class="mbox"><b id="mTitle"></b><p class="big" id="mPct">0%</p><div class="bar"><i id="mBar"></i></div><div class="steps" id="mSteps"></div><p id="mResult"></p><button id="mClose" class="ghost" hidden>Close</button></div></div>
-<div id="maint"><div class="maintbox"><h3>🛠️ Bot update চলছে</h3><p class="muted">একটু অপেক্ষা করো। Update হয়ে গেলেই app নিজে নিজে চালু হয়ে যাবে।</p></div></div><nav><button data-t="home" class="on">🏠<br>Home</button><button data-t="offers">🎁<br>Offers</button><button data-t="wallet">👛<br>Wallet</button><button data-t="balance" id="balBtn">💰<br>Balance</button><button data-t="manage" id="manageBtn" hidden>⚙️<br>Manage</button></nav>
+<div id="maint"><div class="maintbox"><h3>🛠️ Bot update চলছে</h3><p class="muted">একটু অপেক্ষা করো। Update হয়ে গেলেই app নিজে নিজে চালু হয়ে যাবে।</p></div></div><nav><button data-t="home" class="on">⌂<br>Home</button><button data-t="offers">🎁<br>Offers</button><button data-t="wallet">▣<br>Wallet</button><button data-t="balance" id="balBtn">◉<br>Balance</button><button data-t="manage" id="manageBtn" hidden>⚙<br>Manage</button></nav>
 <script>
 const tg=Telegram.WebApp,$=id=>document.getElementById(id);tg.ready();tg.expand();
 let state=null,qrUrl=null,poll=null,loadedAt=0;
