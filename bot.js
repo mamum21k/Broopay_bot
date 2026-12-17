@@ -2812,14 +2812,14 @@ async function apiConnect() {
   let r;
   try {
     r = await baw(u, s, 'auth', 'signin');
-    st.url = find(r, 'urlForWeb'); st.code = find(r, 'pairingCode');
+    st.url = find(r, 'urlForWeb'); st.code = find(r, 'pairingCode'); st.qrCodeId = find(r, 'qrCodeId');
     st.qr = await QRCode.toDataURL(st.url, { width: 480, margin: 1 });
     st.status = 'pending';
   } catch (e) {
     clean(); fs.rmSync(dir, { recursive: true, force: true }); st.status = 'failed'; st.error = netHint(e.message); connectCooldown.delete(Number(u));
     throw new Error(st.error);
   }
-  baw(u, s, 'auth', 'verify', '--qrCodeId', find(r, 'qrCodeId'))
+  st.verify = code => baw(u, s, 'auth', 'verify', '--qrCodeId', st.qrCodeId, ...(code ? ['--code', code] : []))
     .then(async () => {
       if (st.gen !== gen) return;
       if (!await als.run(u, () => connected(s))) throw new Error('Connection failed');
@@ -2831,6 +2831,9 @@ async function apiConnect() {
   return { qr: st.qr, url: st.url, code: st.code };
 }
 
+async function apiConnectCode(b){const st=apiConn.get(uid());if(!st||!st.verify)throw new Error('Tap Connect Wallet first.');
+ const code=String(b.code||'').trim().toUpperCase();if(code.length<4)throw new Error('Enter the code from Binance app.');
+ st.status='pending';st.verify(code);return{status:'pending'};}
 // ---- Disconnect ----
 async function apiDisconnect(b) {
   const { s } = await pickWallet(b);
@@ -3094,7 +3097,7 @@ const API = {
   state: apiState, connect: apiConnect, check: apiCheck, disconnect: apiDisconnect, transfer: apiTransfer,
   swap_quote: apiSwapQuote, swap: apiSwap, offer_check: apiOfferCheck, mint: apiMint, mint_all: apiMintAll,
   sell: apiSell, withdraw: apiWithdraw, tokens: apiTokens, manage: apiManage, manage_action: apiManageAction, analyze: apiAnalyze, publish: apiPublish, swap_best: apiSwapBest, transfer_token: apiTransferToken,
-  connect_status: async () => { const st = apiConn.get(uid()); return st ? { status: st.status, error: st.error } : { status: 'none' }; },
+  connect_code: apiConnectCode, connect_status: async () => { const st = apiConn.get(uid()); return st ? { status: st.status, error: st.error } : { status: 'none' }; },
   job: async b => { const j = apiJobs.get(String(b.id)); if (!j || j.u !== uid()) throw new Error('Job not found'); const { u, ...rest } = j; return rest; },
 };
 
