@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js">document.addEventListener("focusin",e=>{if(e.target.matches("input,textarea,select"))document.body.classList.add("kb")});document.addEventListener("focusout",()=>setTimeout(()=>document.body.classList.remove("kb"),100));</script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;padding:14px 14px 86px;background:#0b1018;color:#f2f5f3;font:14px system-ui}
@@ -91,7 +91,7 @@ nav{background:#E5E8CE!important}
 #clayPop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:50;padding:24px;background:rgba(40,60,38,.45)}
 #clayPop.on{display:flex}
 .clayBox{background:linear-gradient(180deg,#f7f8ec,#E5E8CE);border-radius:32px;padding:28px;width:100%;max-width:340px;text-align:center;color:#4a5d43;box-shadow:14px 14px 30px rgba(40,60,38,.5),-8px -8px 20px rgba(255,255,255,.35),inset 3px 3px 8px #fff}
-.c.portfolio,.c.portfolio .muted,.c.portfolio .big{color:#fff!important}nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}nav button.on svg{stroke:#fff}.stepN{display:inline-flex;width:34px;height:34px;border-radius:50%;background:#4caf7d;color:#fff;align-items:center;justify-content:center;font-weight:800;margin-right:10px}</style>
+.c.portfolio,.c.portfolio .muted,.c.portfolio .big{color:#fff!important}nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}nav button.on svg{stroke:#fff}.stepN{display:inline-flex;width:34px;height:34px;border-radius:50%;background:#4caf7d;color:#fff;align-items:center;justify-content:center;font-weight:800;margin-right:10px}.status.bad h3{color:#d81b60!important}.status.good h3{color:#1b7a43!important}.mbox{background:#f7f8ec!important;color:#4a5d43!important}.mbox *{color:#4a5d43!important}body.kb nav{display:none!important}</style>
 <section id="home" class="on"><h2>🏠 Home</h2>
 <div class="c portfolio"><svg viewBox="0 0 200 100" preserveAspectRatio="none"><path id="graphPath" d="M0 85 L50 85 L100 85 L150 85 L200 85" fill="none" stroke="#FFD83D" stroke-width="4"/></svg><div class="muted">Portfolio · Bonus balance</div><div class="big" id="bal">$0.00</div><div class="muted" id="worked"></div></div>
 <div class="c"><div class="row"><b>👛 Binance Wallet</b><span class="pill" id="wCount"></span></div><div id="homeWallets"></div>
@@ -102,8 +102,8 @@ nav{background:#E5E8CE!important}
 <div class="c"><b>Binance Agent Wallet</b><p class="muted">Scan the QR in Binance app. It connects automatically, no code needed.</p>
 <button id="connectBtn">🔗 Connect Wallet</button>
 <div id="qrBox" hidden><img id="qrImg"><p id="qrCode" style="text-align:center;font-size:22px;font-weight:800;letter-spacing:4px"></p><button id="openBtn" style="background:linear-gradient(180deg,#ffd83d,#f0b90b);color:#3c2d00">◆ Connect in Binance</button><button id="newQrBtn" class="ghost">🔄 New QR</button><p id="connSt" class="muted">Waiting for connection…</p></div></div>
-<div id="walletList"></div><div class="c"><b>🔒 Secure Connection</b><p><b>How Connection Works</b></p><p>1. Tap Connect Wallet above</p><p>2. Approve connection in Binance App</p><p>3. Ready to Mint &amp; Earn</p><p class="muted">🛡️ Non-custodial connection • Your funds remain safe in your Binance account.</p></div>
-<div class="c"><b>Supported Exchanges:</b> <span class="pill">◆ Binance</span><p class="muted">Need help connecting? <a href="#" onclick="document.getElementById('guide').hidden=false;document.getElementById('guideArrow').hidden=false;return false">View Guide</a> <a href="#" id="guideArrow" hidden onclick="document.getElementById('guide').hidden=true;this.hidden=true;return false">▴</a></p>
+<div id="walletList"></div><div class="c" id="secureCard"><b>🔒 Secure Connection</b><p><b>How Connection Works</b></p><p>1. Tap Connect Wallet above</p><p>2. Approve connection in Binance App</p><p>3. Ready to Mint &amp; Earn</p><p class="muted">🛡️ Non-custodial connection • Your funds remain safe in your Binance account.</p></div>
+<div class="c" id="supportCard"><b>Supported Exchanges:</b> <span class="pill">◆ Binance</span><p class="muted">Need help connecting? <a href="#" onclick="document.getElementById('guide').hidden=false;document.getElementById('guideArrow').hidden=false;return false">View Guide</a> <a href="#" id="guideArrow" hidden onclick="document.getElementById('guide').hidden=true;this.hidden=true;return false">▴</a></p>
 <div id="guide" hidden><p><b>Step 1</b></p><div class="c">Tap Connect Wallet in this app.</div><p><b>Step 2</b></p><div class="c">QR code will appear here.</div><p><b>Step 3</b></p><div class="c">Tap Connect in Binance, or scan QR in Binance app.</div><p><b>Step 4</b></p><div class="c">Approve connection in Binance App.</div><p><b>Step 5</b></p><div class="c">Wait here, wallet connects automatically.</div><p><b>Step 6</b></p><div class="c">Wallet connected. Go to Offers and mint.</div></div></div></section>
 <section id="balance"><h2>💰 Balance</h2><div class="c balcard"><div class="coin">$</div><div class="muted">Bonus balance</div><div class="big" id="bal2">$0.00</div>
 <div class="muted" id="worked2"></div><p class="warnbox">🔔 আপনাদের কাজ শেষ হয়ে গেলে account থেকে balance withdraw করে ফেলবেন।<br>⚠️ Minimum withdraw $0.10. After you confirm, admin approves and payment is sent.</p>
@@ -130,7 +130,7 @@ if(Date.now()-loadedAt>15000)run(load)()}
 async function load(force){if(!force&&state&&Date.now()-loadedAt<8000)return;loadedAt=Date.now();state=await api('state');draw()}
 function draw(){
  $('bal').textContent='$'+Number(state.balance||0).toFixed(2);const gv=Math.min(1,Number(state.balance||0)/1);$('graphPath').setAttribute('d',gv<=0?'M0 85 L50 85 L100 85 L150 85 L200 85':'M0 85 L45 '+(85-25*gv)+' L90 '+(85-10*gv)+' L140 '+(85-45*gv)+' L200 '+(85-70*gv));
- $('worked').textContent=(state.worked||0)+' wallet(s) worked';$('bal2').textContent='$'+Number(state.balance||0).toFixed(2);$('worked2').textContent=(state.worked||0)+' wallet(s) worked';$('manageBtn').hidden=!state.admin;$('balBtn').hidden=!!state.admin;drawHistory();if(state.admin)drawManage();
+ document.getElementById('secureCard').hidden=state.wallets.length>0;document.getElementById('supportCard').hidden=state.wallets.length>0;$('worked').textContent=(state.worked||0)+' wallet(s) worked';$('bal2').textContent='$'+Number(state.balance||0).toFixed(2);$('worked2').textContent=(state.worked||0)+' wallet(s) worked';$('manageBtn').hidden=!state.admin;$('balBtn').hidden=!!state.admin;drawHistory();if(state.admin)drawManage();
  $('wCount').textContent=state.wallets.length+' connected';
  const hw=$('homeWallets');hw.innerHTML='';
  if(!state.wallets.length)el('p','No wallet connected yet.',hw).className='muted';
