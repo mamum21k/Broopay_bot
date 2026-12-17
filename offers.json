@@ -31,6 +31,7 @@
     "referrer": "0x05502BAE9E83CaDa9826b93f8b24fd282184E361",
     "subsidyUsdt": 2,
     "costBnb": "0.02",
-    "link": "https://aiwalletlumao.fun/#miexiangxiang"
+    "link": "https://aiwalletlumao.fun/#miexiangxiang",
+    "preflight": "https://miexiangxiang.com/api/preflight"
   }
 ]

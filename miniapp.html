@@ -251,7 +251,7 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
  el('p','✅ Balance OK',box).className='green';el('p','⚠️ Price can move up or down. Keep a little extra BNB so mint does not fail.',box).className='warn';
  el('button',row.minted>0?'🔄 Try Again · Mint Remaining':'✅ Confirm Auto Buy Sell',box).onclick=()=>clayConfirm('Start Auto Buy Sell?',yes=>yes&&run(async()=>{
   await api('mint',{offerId:off.id,slot:row.slot,address:row.address});
-  const set=progress('⚡ Auto Buy Sell',['Approve','Mint','Sell','BNB back to wallet']);let n=0;
+  const set=progress('⚡ Auto Buy Sell',['Approve','Mint 0/10','Sell','BNB back to wallet']);let n=0;
   const iv=setInterval(run(async()=>{if(++n>36){clearInterval(iv);set(90,2,'Still working. Check bot chat.');return}
    const r2=await api('offer_check',{offerId:off.id});const row2=r2.rows.find(y=>y.slot===row.slot);
    if(row2)set(Math.min(95,10+((row2.minted||0)/10)*80),row2.unsold?2:1);

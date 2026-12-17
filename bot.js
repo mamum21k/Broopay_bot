@@ -1532,7 +1532,7 @@ function withOffer(id, fn) {
       throw new Error(`Offer "${id}" needs sale and token in offers.json`);
     cfg = { ...YIBIN_DEFAULT, sale: o.sale || YIBIN_DEFAULT.sale, token: o.token || YIBIN_DEFAULT.token,
       api: isDef ? (o.api || YIBIN_DEFAULT.api) : (o.api || ''), shares: Math.max(1, Math.floor(Number(o.shares)) || 10),
-      referrer: ethers.isAddress(o.referrer || '') ? o.referrer : undefined, soft: !isDef, subsidyUsdt: Number(o.subsidyUsdt)||0 };
+      referrer: ethers.isAddress(o.referrer || '') ? o.referrer : undefined, soft: !isDef, subsidyUsdt: Number(o.subsidyUsdt)||0, preflight: o.preflight||'' };
   }
   return offerCtx.run(cfg, fn);
 }
@@ -1862,7 +1862,12 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   st.approve = true;
   show(10);
   try {
-    for (let i = 0; i < remaining; i++) {
+    if (YIBIN.preflight) {
+      const pf = await (await fetch(`${YIBIN.preflight}?address=${from}&shares=${remaining}&referrer=${referrer}`)).json();
+      if (!pf.transaction) throw new Error('Mint preflight failed. Try again.');
+      const mh = await sendTx(s, from, pf.transaction.to, BigInt(pf.transaction.value), pf.transaction.data);
+      hashes.push(mh); spent = BigInt(pf.costWei); st.bought = remaining; show(80);
+    } else for (let i = 0; i < remaining; i++) {
       const q=quote0; const value=q*102n/100n; let mh; try { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('mintPhase2', [referrer])); }
       catch { try { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('mint', [referrer])); }
       catch { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('buy', [referrer])); } }
@@ -2747,10 +2752,10 @@ const sendJson = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'ap
 function mkCtx(u) {
   const chatId = Number(u);
   const reply = async (text, extra) => {
-    if (typeof text === 'string') text = text.replace(/https?:\/\/(?!bscscan\.com)\S+/g, '').replace(/bot\d+:[A-Za-z0-9_-]+/g, '');
-    const m = await bot.telegram.sendMessage(chatId, text, extra); if (!hasReplyKb(extra)) trackMsg(chatId, m.message_id); if (TX_RE.test(String(text))) markTx(chatId, m.message_id); return m;
+    if (!/Sell Tx:/.test(String(text))) return { message_id: 0 };
+    const m = await bot.telegram.sendMessage(chatId, '✅ Sell done\nSell Tx: '+(String(text).match(/https:\/\/bscscan\.com\/tx\/[0-9a-fA-Fx]+/)||[''])[0]); markTx(chatId, m.message_id); return m;
   };
-  return { chat: { id: chatId }, from: { id: chatId }, telegram: bot.telegram, reply };
+  return { chat: { id: chatId }, from: { id: chatId }, telegram: { editMessageText: async()=>{}, sendMessage: bot.telegram.sendMessage.bind(bot.telegram) }, reply };
 }
 async function pickWallet(b) {
   const s = Number(b.slot);
