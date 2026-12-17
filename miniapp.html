@@ -305,7 +305,7 @@ $('analyzeBtn').onclick=run(async()=>{const out=$('analyzeOut');out.innerHTML='<
  pub('🧑‍💻 Test only (only me)',true);pub('🚀 Go live for all',false);});
 
 $('connectBtn').onclick=run(async()=>{$('connectBtn').disabled=true;
- try{const q=await api('connect');qrUrl=q.url;$('qrImg').src=q.qr;$('qrCode').value=q.code||'';$('qrBox').hidden=false;
+ try{const q=await api('connect');qrUrl=q.url;$('qrImg').src=q.qr;$('qrCode').value=q.code||'';$('qrCode').readOnly=true;$('qrBox').hidden=false;
   $('connSt').textContent='Waiting for connection…';
   clearInterval(poll);poll=setInterval(run(async()=>{const s=await api('connect_status');
    if(s.status==='ok'){clearInterval(poll);$('qrBox').hidden=true;var nb=$('newQrBtn');nb.disabled=false;nb.textContent='🔄 New QR';clayAlert('✅ Wallet connected');await load(true)}

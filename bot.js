@@ -2828,6 +2828,7 @@ async function apiConnect() {
     })
     .catch(e => { if (st.gen === gen) { fs.rmSync(dir, { recursive: true, force: true }); st.status = 'failed'; st.error = netHint(e.message); } })
     .finally(() => { if (st.gen === gen || st.status === 'ok') clean(); setTimeout(() => { if (apiConn.get(u) === st) apiConn.delete(u); }, 600_000).unref?.(); });
+  st.verify();
   return { qr: st.qr, url: st.url, code: st.code };
 }
 
