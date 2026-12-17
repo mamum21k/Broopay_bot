@@ -183,7 +183,7 @@ async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="mute
    const body={slot:x.slot,address:x.address,addr:sel.value,to:to.value.trim()};
    if(custom)body.amount=amt.value.trim();else body.pct=pct;
    const r=await api('transfer_token',body);jobProgress('↗️ Transfer',['Prepare','Send','Confirm'],r.job);})());}}
-function drawOffers(){const ol=$('offerList');ol.innerHTML='';const ov=()=>{const c=el('div','',ol);c.className='c';el('b','Offers Overview',c);el('p','How it works:',c).className='muted';el('p','① → Mint token',c);el('p','Mint new tokens instantly',c).className='muted';el('p','② ⇄ Auto Sell executed instantly',c);el('p','Immediate trade execution',c).className='muted';el('p','③ $ Bonus credited to your balance',c);el('p','Earnings added to your wallet',c).className='muted'};
+function drawOffers(){const ol=$('offerList');ol.innerHTML='';const ov=()=>{const c=el('div','',ol);c.className='c';el('b','Offers Overview',c);el('p','How it works:',c).className='muted';el('p','① → Mint token',c);el('p','Mint new tokens instantly',c).className='muted';el('p','② ⇄ Auto Sell executed instantly',c);el('p','Immediate trade execution',c).className='muted';el('p','③ $ Bonus credited to your balance',c);el('p','Earnings added to your balance',c).className='muted'};
  if(!state.offers.length){const c=el('div','',ol);c.className='c';el('p','No offers yet. New mint offers will appear here.',c).className='muted'}
  state.offers.forEach(off=>{const c=el('div','',ol);c.className='c';const th=el('b','🎁 '+off.title,c);const sh=el('span','10 shares',th);sh.className='shares';
   el('p','Bonus $'+Number(off.bonus||0).toFixed(2)+' · Mint + auto sell inside this app',c).className='muted';
