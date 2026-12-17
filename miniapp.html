@@ -196,9 +196,9 @@ async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="mute
   let pct=100,custom=false;
   const pcts=el('div','',p);pcts.className='pcts';
   [25,50,75,100].forEach(v=>{const b=el('button',v+'%',pcts);if(v!==100)b.className='ghost';
-   b.onclick=()=>{pct=v;custom=false;[...pcts.children].forEach(c=>c.className='ghost');b.className=''}});
+   b.onclick=()=>{pct=v;custom=false;amt.value='';[...pcts.children].forEach(c=>c.className='ghost');b.className=''}});
   const amt=el('input','',p);amt.placeholder='Custom amount';amt.inputMode='decimal';
-  amt.oninput=()=>{custom=!!amt.value.trim()};
+  amt.onfocus=amt.oninput=()=>{custom=!!amt.value.trim();if(custom)[...pcts.children].forEach(c=>c.className='ghost')};
   el('button','✅ Confirm Transfer',p).onclick=()=>clayConfirm('Transfer now?',yes=>yes&&run(async()=>{
    const body={slot:x.slot,address:x.address,addr:sel.value,to:to.value.trim()};
    if(custom)body.amount=amt.value.trim();else body.pct=pct;
