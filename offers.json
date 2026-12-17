@@ -33,5 +33,21 @@
     "costBnb": "0.02",
     "link": "https://aiwalletlumao.fun/#miexiangxiang",
     "preflight": "https://miexiangxiang.com/api/preflight"
+  },
+  {
+    "id": "ignis",
+    "title": "IGNIS Mint (10 shares)",
+    "bonus": 1.25,
+    "active": true,
+    "job": "yibin",
+    "kind": "ignis",
+    "shares": 10,
+    "sale": "0x0e2f75871c07a2bf879E0916B4d017fdaFCe10Ee",
+    "token": "0x2D81A59dF5bEe318d74F47F25c04313443B4f183",
+    "api": "https://aiwalletlumao.fun/x/ignis/api",
+    "referrer": "0x05502BAE9E83CaDa9826b93f8b24fd282184E361",
+    "subsidyUsdt": 4,
+    "costBnb": "0.11427",
+    "link": "https://aiwalletlumao.fun/#ignis"
   }
 ]

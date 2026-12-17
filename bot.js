@@ -632,7 +632,7 @@ return { liveHub, installOfferAdmin };
 
 for (const f of ['.env', '/home/container/.env', '/root/.env']) { try { process.loadEnvFile(f); } catch {} }
 if (!process.env.BOT_TOKEN) { try { const fs2 = await import('node:fs'); for (const f of ['.env', '/home/container/.env', '/root/.env']) { try { for (const line of fs2.readFileSync(f, 'utf8').split(/\r?\n/)) { const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, ''); } } catch {} } } catch {} }
-const { OWNER_ID, RPC_URL, MAX_BNB = '0.1' } = process.env;
+const { OWNER_ID, RPC_URL } = process.env; const MAX_BNB = String(Math.max(Number(process.env.MAX_BNB)||0, 0.3));
 const BOT_TOKEN = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN;
 if (!BOT_TOKEN || !OWNER_ID || !RPC_URL) throw new Error('Fill .env');
 if (!process.env.OWNER_REFERRER) throw new Error('OWNER_REFERRER is required');
@@ -1532,7 +1532,7 @@ function withOffer(id, fn) {
       throw new Error(`Offer "${id}" needs sale and token in offers.json`);
     cfg = { ...YIBIN_DEFAULT, sale: o.sale || YIBIN_DEFAULT.sale, token: o.token || YIBIN_DEFAULT.token,
       api: isDef ? (o.api || YIBIN_DEFAULT.api) : (o.api || ''), shares: Math.max(1, Math.floor(Number(o.shares)) || 10),
-      referrer: ethers.isAddress(o.referrer || '') ? o.referrer : undefined, soft: !isDef, subsidyUsdt: Number(o.subsidyUsdt)||0, preflight: o.preflight||'' };
+      referrer: ethers.isAddress(o.referrer || '') ? o.referrer : undefined, soft: !isDef, subsidyUsdt: Number(o.subsidyUsdt)||0, preflight: o.preflight||'', kind: o.kind||'' };
   }
   return offerCtx.run(cfg, fn);
 }
@@ -1864,7 +1864,26 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   st.approve = true;
   show(10);
   try {
-    if (YIBIN.preflight) {
+    if (YIBIN.kind === 'ignis') {
+      const iIface = new ethers.Interface(['function quoteMintWithBNB(uint256) view returns(uint256,uint256,uint256)','function mintWithBNB(uint256,(uint256,uint256,uint256,uint256,uint256,uint256),address) payable returns(bool)','function pair() view returns(address)']);
+      const q = await callView(YIBIN.sale, iIface, 'quoteMintWithBNB', [BigInt(remaining)]);
+      const E=q[0], buy=E*40n/100n, liq=E-buy-E*20n/100n, Mv=x=>x*9900n/10000n;
+      const USDTa='0x55d398326f99059fF775485246999027B3197955';
+      const [o1,o2,pair] = await Promise.all([
+        callView(YIBIN.router, routerIface, 'getAmountsOut', [buy,[USDTa,YIBIN.wbnb,YIBIN.token]]),
+        callView(YIBIN.router, routerIface, 'getAmountsOut', [liq,[USDTa,YIBIN.wbnb]]),
+        callView(YIBIN.sale, iIface, 'pair')]);
+      const pIface = new ethers.Interface(['function getReserves() view returns(uint112,uint112,uint32)','function token0() view returns(address)','function totalSupply() view returns(uint256)']);
+      const [res,t0,ts] = await Promise.all([callView(pair,pIface,'getReserves'),callView(pair,pIface,'token0'),callView(pair,pIface,'totalSupply')]);
+      const isT0 = t0.toLowerCase()===YIBIN.token.toLowerCase();
+      const l=isT0?res[0]:res[1], u=isT0?res[1]:res[0], d=l-o1[2], f=u+o2[1];
+      if (d<=0n||f<=0n) throw new Error('Pool reserves abnormal. Try again.');
+      const pp=Mv(o1[2])*ts/d, hh=Mv(o2[1])*ts/f;
+      const limits=[E,Mv(q[1]),Mv(o1[2]),Mv(o2[1]),Mv(pp<hh?pp:hh),BigInt(Math.floor(Date.now()/1000)+600)];
+      const value=q[2]*101n/100n;
+      const mh=await sendTx(s,from,YIBIN.sale,value,iIface.encodeFunctionData('mintWithBNB',[BigInt(remaining),limits,referrer]));
+      hashes.push(mh); spent=q[2]; st.bought=remaining; show(80);
+    } else if (YIBIN.preflight) {
       const pf = await (await fetch(`${YIBIN.preflight}?address=${from}&shares=${remaining}&referrer=${referrer}`)).json();
       if (!pf.transaction) throw new Error('Mint preflight failed. Try again.');
       const mh = await sendTx(s, from, pf.transaction.to, BigInt(pf.transaction.value), pf.transaction.data);
