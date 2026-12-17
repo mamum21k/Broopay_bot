@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script src="https://telegram.org/js/telegram-web-app.js">document.addEventListener("focusin",e=>{if(e.target.matches("input,textarea,select"))document.body.classList.add("kb")});document.addEventListener("focusout",()=>setTimeout(()=>document.body.classList.remove("kb"),100));if(window.visualViewport){var vv=()=>{document.querySelector("nav").style.display=visualViewport.height<innerHeight*0.75?"none":""};visualViewport.addEventListener("resize",vv)}</script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;padding:14px 14px 86px;background:#0b1018;color:#f2f5f3;font:14px system-ui}
@@ -82,18 +82,9 @@ button{box-shadow:6px 6px 14px rgba(163,177,198,.5),-3px -3px 10px #fff,inset 2p
 body{background:linear-gradient(160deg,#E5E8CE,#eef0dc 45%,#dfe5c8)!important}.c{background:linear-gradient(180deg,#f7f8ec,#eef0dc)!important;border:1px solid #fff}nav{background:#f7f8ec!important}
 body{color:#4a5d43}h1,h2,h3,.big{color:#4a5d43}.muted{color:#789575!important}
 .c.portfolio{background:linear-gradient(135deg,#8b5cf6,#6d28d9)!important;color:#fff!important}.c.portfolio *{color:#fff!important}
-
-body{background:#789575!important;color:#E5E8CE!important}
-h1,h2,h3{color:#E5E8CE!important}
-.c{background:linear-gradient(180deg,#f2f4df,#E5E8CE)!important;color:#4a5d43!important;box-shadow:10px 10px 24px rgba(40,60,38,.45),-6px -6px 16px rgba(255,255,255,.25),inset 2px 2px 6px #fff!important}
-.c .muted{color:#789575!important}
-nav{background:#E5E8CE!important}
-#clayPop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:50;padding:24px;background:rgba(40,60,38,.45)}
-#clayPop.on{display:flex}
-.clayBox{background:linear-gradient(180deg,#f7f8ec,#E5E8CE);border-radius:32px;padding:28px;width:100%;max-width:340px;text-align:center;color:#4a5d43;box-shadow:14px 14px 30px rgba(40,60,38,.5),-8px -8px 20px rgba(255,255,255,.35),inset 3px 3px 8px #fff}
-.c.portfolio,.c.portfolio .muted,.c.portfolio .big{color:#fff!important}nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}nav button.on svg{stroke:#fff}.stepN{display:inline-flex;width:34px;height:34px;border-radius:50%;background:#4caf7d;color:#fff;align-items:center;justify-content:center;font-weight:800;margin-right:10px}.status.bad h3{color:#d81b60!important}.status.good h3{color:#1b7a43!important}.mbox{background:#f7f8ec!important;color:#4a5d43!important}.mbox *{color:#4a5d43!important}body.kb nav{display:none!important}</style>
+</style>
 <section id="home" class="on"><h2>🏠 Home</h2>
-<div class="c portfolio"><svg viewBox="0 0 200 100" preserveAspectRatio="none"><path id="graphPath" d="M0 85 L50 85 L100 85 L150 85 L200 85" fill="none" stroke="#FFD83D" stroke-width="4"/></svg><div class="muted">Portfolio · Bonus balance</div><div class="big" id="bal">$0.00</div><div class="muted" id="worked"></div></div>
+<div class="c portfolio"><svg viewBox="0 0 200 100" preserveAspectRatio="none"><path id="graphPath" d="M0 85 L50 85 L100 85 L150 85 L200 85" fill="none" stroke="#3d5875" stroke-width="2"/></svg><div class="muted">Portfolio · Bonus balance</div><div class="big" id="bal">$0.00</div><div class="muted" id="worked"></div></div>
 <div class="c"><div class="row"><b>👛 Binance Wallet</b><span class="pill" id="wCount"></span></div><div id="homeWallets"></div>
 <button onclick="go('wallet')">Connect Wallet</button></div>
 <div class="c"><b>🎁 Live Offers</b><div id="homeOffers"></div><button class="ghost" onclick="go('offers')">View Offers</button></div></section>
@@ -102,28 +93,24 @@ nav{background:#E5E8CE!important}
 <div class="c"><b>Binance Agent Wallet</b><p class="muted">Scan the QR in Binance app. It connects automatically, no code needed.</p>
 <button id="connectBtn">🔗 Connect Wallet</button>
 <div id="qrBox" hidden><img id="qrImg"><p id="qrCode" style="text-align:center;font-size:22px;font-weight:800;letter-spacing:4px"></p><button id="openBtn" style="background:linear-gradient(180deg,#ffd83d,#f0b90b);color:#3c2d00">◆ Connect in Binance</button><button id="newQrBtn" class="ghost">🔄 New QR</button><p id="connSt" class="muted">Waiting for connection…</p></div></div>
-<div id="walletList"></div><div class="c" id="secureCard"><b>🔒 Secure Connection</b><p><b>How Connection Works</b></p><p>1. Tap Connect Wallet above</p><p>2. Approve connection in Binance App</p><p>3. Ready to Mint &amp; Earn</p><p class="muted">🛡️ Non-custodial connection • Your funds remain safe in your Binance account.</p></div>
-<div class="c" id="supportCard"><b>Supported Exchanges:</b> <span class="pill">◆ Binance</span><p class="muted">Need help connecting? <a href="#" onclick="document.getElementById('guide').hidden=false;document.getElementById('guideArrow').hidden=false;return false">View Guide</a> <a href="#" id="guideArrow" hidden onclick="document.getElementById('guide').hidden=true;this.hidden=true;return false">▴</a></p>
-<div id="guide" hidden><p><b>Step 1</b></p><div class="c">Tap Connect Wallet in this app.</div><p><b>Step 2</b></p><div class="c">QR code will appear here.</div><p><b>Step 3</b></p><div class="c">Tap Connect in Binance, or scan QR in Binance app.</div><p><b>Step 4</b></p><div class="c">Approve connection in Binance App.</div><p><b>Step 5</b></p><div class="c">Wait here, wallet connects automatically.</div><p><b>Step 6</b></p><div class="c">Wallet connected. Go to Offers and mint.</div></div></div></section>
+<div id="walletList"></div></section>
 <section id="balance"><h2>💰 Balance</h2><div class="c balcard"><div class="coin">$</div><div class="muted">Bonus balance</div><div class="big" id="bal2">$0.00</div>
 <div class="muted" id="worked2"></div><p class="warnbox">🔔 আপনাদের কাজ শেষ হয়ে গেলে account থেকে balance withdraw করে ফেলবেন।<br>⚠️ Minimum withdraw $0.10. After you confirm, admin approves and payment is sent.</p>
 <input id="wdAddr" placeholder="BSC / EVM address 0x…">
 <button id="wdBtn">📤 Withdraw</button><div id="wdHist"></div></div></section>
 <section id="manage"><h2>⚙️ Manage</h2><div id="manageList"></div>
-<div class="c"><b>➕ Add Offer</b><p class="muted">Paste link, contract, transaction hash, command or prompt with your referral. It will analyze shares, fee, pool and bonus first.</p>
+<div class="c"><b>➕ Add Offer</b><p class="muted">Paste link, contract, transaction hash, command or prompt with your referral. It will analyze shares, fee, pool and profit first.</p>
 <textarea id="offerInput" rows="5" style="width:100%;padding:12px;margin-top:8px;border:1px solid #26303d;border-radius:12px;background:#0d1117;color:#eee;font:inherit" placeholder="Link / contract / tx hash / command…"></textarea>
 <input id="offerBonus" placeholder="Bonus: 0.10 or 40% or 0">
 <button id="analyzeBtn">🔍 Analyze Offer</button><button id="clearBtn" class="ghost">🧹 Clear</button><div id="analyzeOut"></div></div></section>
 <div id="modal"><div class="mbox"><b id="mTitle"></b><p class="big" id="mPct">0%</p><div class="bar"><i id="mBar"></i></div><div class="steps" id="mSteps"></div><p id="mResult"></p><button id="mClose" class="ghost" hidden>Close</button></div></div>
-<div id="maint"><div class="maintbox"><h3>🛠️ Bot update চলছে</h3><p class="muted">একটু অপেক্ষা করো। Update হয়ে গেলেই app নিজে নিজে চালু হয়ে যাবে।</p></div></div><nav><button data-t="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10H14v-6h-4v6H3z"/></svg><br>Home</button><button data-t="offers"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8s-6 0-6-3 6-2 6 3zm0 0s6 0 6-3-6-2-6 3z"/></svg><br>Offers</button><button data-t="wallet"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></svg><br>Wallet</button><button data-t="balance" id="balBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v12M15 9c-.6-1-4.4-1-4.4 1S15 11.5 15 13.5 10.6 15 10 14"/></svg><br>Balance</button><button data-t="manage" id="manageBtn" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><br>Manage</button></nav>
-<script>function clayConfirm(m,cb){document.getElementById("clayMsg").textContent=m;var pop=document.getElementById("clayPop");pop.classList.add("on");var box=pop.querySelector(".clayBox");box.querySelectorAll("button").forEach(b=>b.remove());var ok=document.createElement("button");ok.textContent="OK";ok.style.cssText="background:linear-gradient(180deg,#a78bfa,#8b5cf6);color:#fff";ok.onclick=()=>{pop.classList.remove("on");cb(true)};var no=document.createElement("button");no.textContent="Cancel";no.className="ghost";no.onclick=()=>{pop.classList.remove("on");cb(false)};box.append(ok,no)}
-function clayAlert(m){var pop=document.getElementById("clayPop");var box=pop.querySelector(".clayBox");box.querySelectorAll("button").forEach(b=>b.remove());var c=document.createElement("button");c.textContent="Close";c.style.cssText="background:linear-gradient(180deg,#a78bfa,#8b5cf6);color:#fff";c.onclick=()=>pop.classList.remove("on");box.append(c);{document.getElementById("clayMsg").textContent=m;document.getElementById("clayPop").classList.add("on")}
-
+<div id="maint"><div class="maintbox"><h3>🛠️ Bot update চলছে</h3><p class="muted">একটু অপেক্ষা করো। Update হয়ে গেলেই app নিজে নিজে চালু হয়ে যাবে।</p></div></div><nav><button data-t="home" class="on">🏠<br>Home</button><button data-t="offers">🎁<br>Offers</button><button data-t="wallet">👛<br>Wallet</button><button data-t="balance" id="balBtn">💰<br>Balance</button><button data-t="manage" id="manageBtn" hidden>⚙️<br>Manage</button></nav>
+<script>
 const tg=Telegram.WebApp,$=id=>document.getElementById(id);tg.ready();tg.expand();
 let state=null,qrUrl=null,poll=null,loadedAt=0;
 async function api(p,body){const r=await fetch('/api/'+p,{method:'POST',headers:{'x-init-data':tg.initData,'content-type':'application/json'},body:JSON.stringify(body||{})});
 const j=await r.json().catch(()=>null);if(r.status>=500||!j){document.getElementById('maint').classList.add('on');setTimeout(()=>location.reload(),8000);throw new Error('Bot update চলছে, একটু অপেক্ষা করো।')}document.getElementById('maint').classList.remove('on');if(!r.ok)throw new Error(j.error||'Something went wrong. Please try again.');return j}
-const run=fn=>async()=>{try{await fn()}catch(e){var m=/wait (\d+) seconds/.exec(e.message);if(m){var s=+m[1],b=document.getElementById('connectBtn');b.disabled=true;clayAlert('Please wait 1 minute. '+s+' seconds left for a new QR.');setTimeout(()=>document.getElementById('clayPop').classList.remove('on'),2500);var iv=setInterval(()=>{b.textContent='⏳ Wait '+s+'s for new QR';if(--s<0){clearInterval(iv);b.disabled=false;b.textContent='🔗 Connect Wallet'}},1000)}else clayAlert(e.message)}};
+const run=fn=>async()=>{try{await fn()}catch(e){tg.showAlert(e.message)}};
 function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 function go(t){document.querySelectorAll('section,nav button').forEach(e=>e.classList.remove('on'));
 $(t).classList.add('on');document.querySelector('nav button[data-t="'+t+'"]').classList.add('on');
@@ -131,7 +118,7 @@ if(Date.now()-loadedAt>15000)run(load)()}
 async function load(force){if(!force&&state&&Date.now()-loadedAt<8000)return;loadedAt=Date.now();state=await api('state');draw()}
 function draw(){
  $('bal').textContent='$'+Number(state.balance||0).toFixed(2);const gv=Math.min(1,Number(state.balance||0)/1);$('graphPath').setAttribute('d',gv<=0?'M0 85 L50 85 L100 85 L150 85 L200 85':'M0 85 L45 '+(85-25*gv)+' L90 '+(85-10*gv)+' L140 '+(85-45*gv)+' L200 '+(85-70*gv));
- document.getElementById('secureCard').hidden=state.wallets.length>0;document.getElementById('supportCard').hidden=state.wallets.length>0;$('worked').textContent=(state.worked||0)+' wallet(s) worked';$('bal2').textContent='$'+Number(state.balance||0).toFixed(2);$('worked2').textContent=(state.worked||0)+' wallet(s) worked';$('manageBtn').hidden=!state.admin;$('balBtn').hidden=!!state.admin;drawHistory();if(state.admin)drawManage();
+ $('worked').textContent=(state.worked||0)+' wallet(s) worked';$('bal2').textContent='$'+Number(state.balance||0).toFixed(2);$('worked2').textContent=(state.worked||0)+' wallet(s) worked';$('manageBtn').hidden=!state.admin;$('balBtn').hidden=!!state.admin;drawHistory();if(state.admin)drawManage();
  $('wCount').textContent=state.wallets.length+' connected';
  const hw=$('homeWallets');hw.innerHTML='';
  if(!state.wallets.length)el('p','No wallet connected yet.',hw).className='muted';
@@ -161,8 +148,8 @@ function drawWallets(){const wl=$('walletList');wl.innerHTML='';
    state.offers.forEach(off=>{el('p',off.title,p);
     el('button','⚡ Auto Buy Sell',p).onclick=run(async()=>offerFlow(off,p,x));});});
   const d=el('button','🔌 Disconnect',c);d.className='discBtn';d.style.cssText='background:#2b1418;color:#ff6b6b;border:1px solid #4a1f28;box-shadow:none';
-  d.onclick=()=>clayConfirm('Disconnect Wallet '+(i+1)+'?',yes=>yes&&run(async()=>{
-   await api('disconnect',{slot:x.slot,address:x.address});clayAlert('Disconnected');await load(true)})());});}
+  d.onclick=()=>tg.showConfirm('Disconnect Wallet '+(i+1)+'?',yes=>yes&&run(async()=>{
+   await api('disconnect',{slot:x.slot,address:x.address});tg.showAlert('Disconnected');await load(true)})());});}
 async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="muted">Loading tokens…</p>';
  const r=await api('tokens',{slot:x.slot,address:x.address});p.innerHTML='';
  el('b',(mode==='swap'?'🔄 Swap':'↗️ Transfer')+' · Wallet '+(i+1),p);
@@ -176,8 +163,8 @@ async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="mute
   const out=el('p','',p);
   el('button','Check best price',p).onclick=run(async()=>{out.textContent='Checking PancakeSwap and Relay…';
    const q=await api('swap_best',{slot:x.slot,address:x.address,addr:sel.value,pct,quoteOnly:true});
-   clayAlert('Best price: '+q.venue+' · '+q.amount+' '+q.sym+' → ≈ '+Number(q.out).toFixed(q.dst==='BNB'?6:4)+' '+q.dst+' · Fee ≈ $'+Number(q.fee).toFixed(4));out.textContent='Best: '+q.venue+' · '+q.amount+' '+q.sym+' → ≈ '+Number(q.out).toFixed(q.dst==='BNB'?6:4)+' '+q.dst+' · Fee ≈ $'+Number(q.fee).toFixed(4);});
-  el('button','✅ Confirm Swap',p).onclick=()=>clayConfirm('Swap '+pct+'% now?',yes=>yes&&run(async()=>{
+   out.textContent='Best: '+q.venue+' · '+q.amount+' '+q.sym+' → ≈ '+Number(q.out).toFixed(q.dst==='BNB'?6:4)+' '+q.dst+' · Fee ≈ $'+Number(q.fee).toFixed(4);});
+  el('button','✅ Confirm Swap',p).onclick=()=>tg.showConfirm('Swap '+pct+'% now?',yes=>yes&&run(async()=>{
    const r=await api('swap_best',{slot:x.slot,address:x.address,addr:sel.value,pct});jobProgress('🔄 Swap',['Approve','Swap','Confirm'],r.job);})());
  }else{
   const dest=el('select','',p);
@@ -192,18 +179,18 @@ async function tokenPanel(p,x,i,mode){p.hidden=false;p.innerHTML='<p class="mute
    b.onclick=()=>{pct=v;custom=false;[...pcts.children].forEach(c=>c.className='ghost');b.className=''}});
   const amt=el('input','',p);amt.placeholder='Custom amount';amt.inputMode='decimal';
   amt.oninput=()=>{custom=!!amt.value.trim()};
-  el('button','✅ Confirm Transfer',p).onclick=()=>clayConfirm('Transfer now?',yes=>yes&&run(async()=>{
+  el('button','✅ Confirm Transfer',p).onclick=()=>tg.showConfirm('Transfer now?',yes=>yes&&run(async()=>{
    const body={slot:x.slot,address:x.address,addr:sel.value,to:to.value.trim()};
    if(custom)body.amount=amt.value.trim();else body.pct=pct;
    const r=await api('transfer_token',body);jobProgress('↗️ Transfer',['Prepare','Send','Confirm'],r.job);})());}}
-function drawOffers(){const ol=$('offerList');ol.innerHTML='';const ov=()=>{const c=el('div','',ol);c.className='c';c.innerHTML='<b style="font-size:22px">Offers Overview</b><p class="muted">How it works:</p><p><span class="stepN">1</span><b>→ Mint token</b><br><span class="muted">Mint new tokens instantly</span></p><p><span class="stepN">2</span><b>⇄ Auto Sell executed instantly</b><br><span class="muted">Immediate trade execution</span></p><p><span class="stepN">3</span><b>◎ Bonus credited to your balance</b><br><span class="muted">Earnings added to your wallet</span></p>'};
+function drawOffers(){const ol=$('offerList');ol.innerHTML='';const ov=()=>{const c=el('div','',ol);c.className='c';el('b','Offers Overview',c);el('p','How it works:',c).className='muted';el('p','1. Mint token →',c);el('p','2. Auto Sell executed instantly →',c);el('p','3. Profit credited to Wallet',c)};
  if(!state.offers.length){const c=el('div','',ol);c.className='c';el('p','No offers yet. New mint offers will appear here.',c).className='muted'}
  state.offers.forEach(off=>{const c=el('div','',ol);c.className='c';const th=el('b','🎁 '+off.title,c);const sh=el('span','10 shares',th);sh.className='shares';
   el('p','Bonus $'+Number(off.bonus||0).toFixed(2)+' · Mint + auto sell inside this app',c).className='muted';
   if(off.paused){el('p','⏸ This offer is closed right now. You will be notified when it opens again.',c).className='warn';return}
   const box=el('div','',c);
   const ab=el('button','⚡ Auto Buy Sell',c);ab.onclick=run(async()=>{ab.remove();
-   if(!state.wallets.length){clayAlert('Connect a wallet first.');go('wallet');return}
+   if(!state.wallets.length){tg.showAlert('Connect a wallet first.');go('wallet');return}
    if(state.wallets.length===1){await offerFlow(off,box,state.wallets[0]);return}
    box.innerHTML='';el('p','Which wallet do you want to use?',box);
    state.wallets.forEach((x,i)=>{const b=el('button','Wallet '+(i+1)+(x.name?' · '+x.name:''),box);b.className='ghost';
@@ -219,9 +206,9 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
   const wp=el('span','👛 Wallet '+(i+1)+' · '+(row.why||'Already minted'),st);wp.className='wpill';
   const kv=(a,b)=>{const d=el('div','',box);d.className='kv';el('span',a,d);el('b',b,d)};
   kv('Mint Status:','Completed ('+(row.minted??10)+'/10)');kv('Est. Network Fee:','<$0.01');
-  if(row.unsold)el('button','🔁 Sell Again',box).onclick=()=>clayConfirm('Sell now?',yes=>yes&&run(async()=>{
+  if(row.unsold)el('button','🔁 Sell Again',box).onclick=()=>tg.showConfirm('Sell now?',yes=>yes&&run(async()=>{
    await api('sell',{offerId:off.id,slot:row.slot,address:row.address});
-   clayAlert('Selling started. BNB will return to this wallet.');})());
+   tg.showAlert('Selling started. BNB will return to this wallet.');})());
   back();return}
  const st=el('div','',box);st.className='status good';el('h3','✅ Eligible',st);
  const wp=el('span','👛 Wallet '+(i+1)+' · Ready to mint',st);wp.className='wpill';
@@ -243,7 +230,7 @@ async function offerFlow(off,box,x){box.innerHTML='<p class="muted">Checking eli
  if(row.shortBnb){el('p','⚠️ BNB is short. Please deposit '+Number(row.shortBnb).toFixed(6)+' BNB more, then mint can start.',box).className='warn';
   const b=el('button','✅ Confirm Auto Buy Sell',box);b.disabled=true;back();return}
  el('p','✅ Balance OK',box).className='green';el('p','⚠️ Price can move up or down. Keep a little extra BNB so mint does not fail.',box).className='warn';
- el('button',row.minted>0?'🔄 Try Again · Mint Remaining':'✅ Confirm Auto Buy Sell',box).onclick=()=>clayConfirm('Start Auto Buy Sell?',yes=>yes&&run(async()=>{
+ el('button',row.minted>0?'🔄 Try Again · Mint Remaining':'✅ Confirm Auto Buy Sell',box).onclick=()=>tg.showConfirm('Start Auto Buy Sell?',yes=>yes&&run(async()=>{
   await api('mint',{offerId:off.id,slot:row.slot,address:row.address});
   const set=progress('⚡ Auto Buy Sell',['Approve','Mint','Sell','BNB back to wallet']);let n=0;
   const iv=setInterval(run(async()=>{if(++n>36){clearInterval(iv);set(90,2,'Still working. Check bot chat.');return}
@@ -275,7 +262,7 @@ async function drawManage(){const r=await api('manage');const box=$('manageList'
   const row=el('div','',c);row.style.display='grid';row.style.gridTemplateColumns='1fr 1fr';row.style.gap='8px';
   const act=(label,action,confirm)=>{const b=el('button',label,row);b.className='ghost';
    b.onclick=()=>{const go2=run(async()=>{await api('manage_action',{id:o.id,action});await load(true)});
-    confirm?clayConfirm(confirm,yes=>yes&&go2()):go2()};};
+    confirm?tg.showConfirm(confirm,yes=>yes&&go2()):go2()};};
   if(o.ownerOnly)act('🚀 Live for Everyone','golive','Make this offer live for all users?');
   if(o.paused||o.closed)act('▶️ Resume','resume');else act('⏸ Pause','pause');
   act('⛔ Close','close','Close this offer for all users?');
@@ -284,25 +271,25 @@ async function drawManage(){const r=await api('manage');const box=$('manageList'
   bn.onclick=run(async()=>{const v=prompt('Bonus: 0.10 or 40% or 0');if(v==null)return;
    await api('manage_action',{id:o.id,action:'bonus',value:v});await load(true)});});}
 $('wdBtn').onclick=run(async()=>{const addr=$('wdAddr').value.trim();
- if(!/^0x[a-fA-F0-9]{40}$/.test(addr)){clayAlert('Please enter a valid BSC / EVM address.');return}
- clayConfirm('Withdraw $'+Number(state.balance||0).toFixed(2)+' to '+addr+'?',yes=>yes&&run(async()=>{
-  await api('withdraw',{address:addr});clayAlert('Withdraw request sent. Admin will approve it.');await load(true)})());});
+ if(!/^0x[a-fA-F0-9]{40}$/.test(addr)){tg.showAlert('Please enter a valid BSC / EVM address.');return}
+ tg.showConfirm('Withdraw $'+Number(state.balance||0).toFixed(2)+' to '+addr+'?',yes=>yes&&run(async()=>{
+  await api('withdraw',{address:addr});tg.showAlert('Withdraw request sent. Admin will approve it.');await load(true)})());});
 $('clearBtn').onclick=()=>{$('offerInput').value='';$('analyzeOut').innerHTML=''};
 $('analyzeBtn').onclick=run(async()=>{const out=$('analyzeOut');out.innerHTML='<p class="muted">Analyzing…</p>';
  const r=await api('analyze',{input:$('offerInput').value});out.innerHTML='';
  const pre=el('pre',r.preview,out);pre.style.whiteSpace='pre-wrap';pre.style.font='12px system-ui';
  if(r.bad){el('p','This offer cannot go live yet. Fix the problem above.',out).className='warn';return}
  const pub=(label,testOnly)=>{const b=el('button',label,out);
-  b.onclick=()=>clayConfirm(label+'?',yes=>yes&&run(async()=>{
+  b.onclick=()=>tg.showConfirm(label+'?',yes=>yes&&run(async()=>{
    await api('publish',{draft:r.draft,bonus:$('offerBonus').value.trim(),testOnly});
-   clayAlert('Offer added.');$('offerInput').value='';$('analyzeOut').innerHTML='';await load(true)})());};
+   tg.showAlert('Offer added.');$('offerInput').value='';$('analyzeOut').innerHTML='';await load(true)})());};
  pub('🧑‍💻 Test only (only me)',true);pub('🚀 Go live for all',false);});
 
 $('connectBtn').onclick=run(async()=>{$('connectBtn').disabled=true;
  try{const q=await api('connect');qrUrl=q.url;$('qrImg').src=q.qr;$('qrCode').textContent=q.code||'';$('qrBox').hidden=false;
   $('connSt').textContent='Waiting for connection…';
   clearInterval(poll);poll=setInterval(run(async()=>{const s=await api('connect_status');
-   if(s.status==='ok'){clearInterval(poll);$('qrBox').hidden=true;clayAlert('✅ Wallet connected');await load(true)}
+   if(s.status==='ok'){clearInterval(poll);$('qrBox').hidden=true;tg.showAlert('✅ Wallet connected');await load(true)}
    else if(s.status==='failed'){clearInterval(poll);$('connSt').textContent=s.error||'Connection failed. Please try again.'}}),2000);}
  finally{$('connectBtn').disabled=false}});
 $('newQrBtn').onclick=()=>$('connectBtn').click();

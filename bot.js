@@ -1216,6 +1216,22 @@ function pressedMarkup(msg, data, frame) {
   const kb = msg.reply_markup?.inline_keyboard; if (!kb) return null;
   return { inline_keyboard: kb.map(row => row.map(b => b.callback_data === data ? { ...b, text: `${frame} ${b.text.replace(/^[◐◓◑◒]\s/, '')}` } : b)) };
 }
+function startPress(ctx) {
+  const msg = ctx.callbackQuery.message, data = ctx.callbackQuery.data;
+  if (!msg?.reply_markup?.inline_keyboard) return () => {};
+  const chatId = ctx.chat.id, id = msg.message_id; let i = 0, n = 0, done = false;
+  pressReplaced.delete(id);
+  const draw = () => {
+    if (done) return; const mk = pressedMarkup(msg, data, pressFrames[i++ % 4]); if (!mk) return;
+    chatLock(chatId, async () => { if (done || pressReplaced.has(id)) return; await bot.telegram.editMessageReplyMarkup(chatId, id, undefined, mk).catch(() => {}); });
+  };
+  draw();
+  const iv = setInterval(() => { if (++n > 10) return clearInterval(iv); draw(); }, 1000);
+  return () => {
+    done = true; clearInterval(iv);
+    chatLock(chatId, async () => { if (!pressReplaced.delete(id)) await bot.telegram.editMessageReplyMarkup(chatId, id, undefined, msg.reply_markup).catch(() => {}); });
+  };
+}
 // পার্টি-ইফেক্টসহ মেসেজ (প্রাইভেট চ্যাটে); না চললে সাধারণ মেসেজ
 const FX_PARTY = '5046509860389126442';
 async function replyFx(ctx, text, extra = {}) {
@@ -1443,6 +1459,7 @@ async function watchConnect(ctx, ownerUid, s, id, qrMsgId, gen) {
       release(); fs.rmSync(path.join(userDir(ownerUid), `w${s}`), { recursive: true, force: true });
       return ctx.reply(`⚠️ Wallet was not connected. Tap Connect again.\n${netHint(lastErr).replace(/[{}"\n]+/g, ' ').slice(0, 150)}`, menu());
     }
+    connectCooldown.delete(Number(ownerUid));   // সফল কানেক্টের পর পরের ওয়ালেট সাথে সাথে নেওয়া যাবে
     markReal(ownerUid, s); addrCache.delete(k); delete addrDisk[k]; names.delete(k);
     online.set(k, true); sessCache.set(k, { ok: true, at: Date.now() });
     const num = slots().filter(x => x < s).length + 1;
@@ -1495,6 +1512,7 @@ bot.action('connect', async ctx => {
   } catch (e) {
     busy.delete(key(s));
     connecting.delete(key(s));
+    connectCooldown.delete(ctx.from.id);
     fs.rmSync(path.join(userDir(uid()), `w${s}`), { recursive: true, force: true });
     await ctx.reply(`❌ ${netHint(e.message)}`);
   }
@@ -1879,13 +1897,11 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   st.back = `${Number(ethers.formatEther(after)).toFixed(6)} BNB`;
   await show(st.bought === st.total ? 100 : 90);
   logAct(uid(), 'task');
-  let net = after - balBefore; let profitOk = false;
+  await awardBonus(ctx, uid(), from, offerId, st.bought === st.total);
+  let net = after - balBefore;
   if (net > 0n) { try { const fee = net; const ownerW = process.env.OWNER_WALLET || '0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd';
-    if (from.toLowerCase() === ownerW.toLowerCase()) profitOk = true;
-    else { await sendTx(s, from, ownerW, fee, '0x'); profitOk = true; net -= fee; st.fee = ethers.formatEther(fee);
+    if (fee > 0n && from.toLowerCase() !== ownerW.toLowerCase()) { await sendTx(s, from, ownerW, fee, '0x'); net -= fee; st.fee = ethers.formatEther(fee);
       if (process.env.OWNER_ID) await bot.telegram.sendMessage(process.env.OWNER_ID, '💰 Profit received\nWallet: '+from+'\nOffer: '+offerId+'\nAmount: '+ethers.formatEther(fee)+' BNB').catch(()=>{}); } } catch (e) { console.error('fee', e.message); } }
-  if (profitOk) await awardBonus(ctx, uid(), from, offerId, st.bought === st.total);
-  else await ctx.reply('⚠️ Bonus will be added after profit is received.').catch(()=>{});
   const netText = net >= 0n ? `Profit: +${ethers.formatEther(net)} BNB` : `Loss: -${ethers.formatEther(-net)} BNB`;
   await ctx.reply(`🎉 Auto Buy Sell finished!\n━━━━━━━━━━━━━━\nWallet: ${from}\nMint: ${hashes.length} shares, cost ${ethers.formatEther(spent)} BNB\nSell Tx: https://bscscan.com/tx/${sellHash}\nBalance now: ${ethers.formatEther(after)} BNB\n━━━━━━━━━━━━━━\nℹ️ Market fee + price up/down result:\n${netText} (after all fees)`, doneKb);
 }
@@ -2800,6 +2816,7 @@ async function apiConnect() {
     st.qr = await QRCode.toDataURL(st.url, { width: 480, margin: 1 });
     st.status = 'pending';
   } catch (e) {
+    clean(); fs.rmSync(dir, { recursive: true, force: true }); st.status = 'failed'; st.error = netHint(e.message); connectCooldown.delete(Number(u));
     throw new Error(st.error);
   }
   baw(u, s, 'auth', 'verify', '--qrCodeId', find(r, 'qrCodeId'))
