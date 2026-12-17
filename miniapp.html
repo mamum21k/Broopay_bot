@@ -84,7 +84,7 @@ body{color:#4a5d43}h1,h2,h3,.big{color:#4a5d43}.muted{color:#789575!important}
 .c.portfolio{background:linear-gradient(135deg,#8b5cf6,#6d28d9)!important;color:#fff!important}.c.portfolio *{color:#fff!important}
 </style>
 <section id="home" class="on"><h2>🏠 Home</h2>
-<div class="c portfolio"><svg viewBox="0 0 200 100" preserveAspectRatio="none"><path id="graphPath" d="M0 85 L50 85 L100 85 L150 85 L200 85" fill="none" stroke="#3d5875" stroke-width="2"/></svg><div class="muted">Portfolio · Bonus balance</div><div class="big" id="bal">$0.00</div><div class="muted" id="worked"></div></div>
+<div class="c portfolio"><svg viewBox="0 0 200 100" preserveAspectRatio="none"><path id="graphPath" d="M0 85 L50 85 L100 85 L150 85 L200 85" fill="none" stroke="#FFD83D" stroke-width="4"/></svg><div class="muted">Portfolio · Bonus balance</div><div class="big" id="bal">$0.00</div><div class="muted" id="worked"></div></div>
 <div class="c"><div class="row"><b>👛 Binance Wallet</b><span class="pill" id="wCount"></span></div><div id="homeWallets"></div>
 <button onclick="go('wallet')">Connect Wallet</button></div>
 <div class="c"><b>🎁 Live Offers</b><div id="homeOffers"></div><button class="ghost" onclick="go('offers')">View Offers</button></div></section>
@@ -291,7 +291,7 @@ $('connectBtn').onclick=run(async()=>{$('connectBtn').disabled=true;
   clearInterval(poll);poll=setInterval(run(async()=>{const s=await api('connect_status');
    if(s.status==='ok'){clearInterval(poll);$('qrBox').hidden=true;clayAlert('✅ Wallet connected');await load(true)}
    else if(s.status==='failed'){clearInterval(poll);$('connSt').textContent=s.error||'Connection failed. Please try again.'}}),2000);}
- finally{$('connectBtn').disabled=false}});
+ finally{var s=60,b=$('connectBtn');b.disabled=true;var iv=setInterval(()=>{b.textContent='🔗 Connect Wallet · ⏳ '+s+'s';if(--s<0){clearInterval(iv);b.disabled=false;b.textContent='🔗 Connect Wallet'}},1000)}});
 $('newQrBtn').onclick=()=>$('connectBtn').click();
 $('openBtn').onclick=()=>{if(qrUrl)tg.openLink(qrUrl)};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
