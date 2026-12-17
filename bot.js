@@ -1841,7 +1841,9 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   if (remaining <= 0) throw new Error('This wallet already minted all shares. Use Sell again if tokens remain.');
   if (need > ethers.parseEther(MAX_BNB)) throw new Error(`Above MAX_BNB limit (${MAX_BNB} BNB).`);
   if (bal < need) throw new Error(`⚠️ Balance low\nNeed: ${ethers.formatEther(need)} BNB\nYou have: ${ethers.formatEther(bal)} BNB\nPlease add ${ethers.formatEther(need - bal)} BNB more, then start again.`);
-  const referrer = REF();
+  let referrer = REF(); let usdtBefore = 0n;
+  try { const cfg = await getCfg(); if (ethers.isAddress(cfg.required_ref_addr || '')) referrer = cfg.required_ref_addr; } catch {}
+  try { usdtBefore = await callView('0x55d398326f99059fF775485246999027B3197955', erc20Iface, 'balanceOf', [from]); } catch {}
   const gasReserve = need - quote0 * BigInt(remaining) * 101n / 100n;  // গ্যাস বাফার (BNB)
   let spent = 0n;
   const hashes = [];
@@ -1898,10 +1900,10 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   if (net > 0n) { try { const fee = net; const ownerW = process.env.OWNER_WALLET || '0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd';
     if (fee > 0n && from.toLowerCase() !== ownerW.toLowerCase()) { await sendTx(s, from, ownerW, fee, '0x'); net -= fee; st.fee = ethers.formatEther(fee);
       if (process.env.OWNER_ID) await bot.telegram.sendMessage(process.env.OWNER_ID, '💰 Profit received\nWallet: '+from+'\nOffer: '+offerId+'\nAmount: '+ethers.formatEther(fee)+' BNB').catch(()=>{}); } } catch (e) { console.error('fee', e.message); } }
-  if (YIBIN.subsidyUsdt > 0) { try { const USDT='0x55d398326f99059fF775485246999027B3197955'; const ownerW=process.env.OWNER_WALLET||'0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd';
-    for (let i=0;i<12;i++){ const balU=await callView(USDT,erc20Iface,'balanceOf',[from]).catch(()=>0n); const want=ethers.parseUnits(String(YIBIN.subsidyUsdt),18);
-      if (balU>=want && from.toLowerCase()!==ownerW.toLowerCase()){ await sendTx(s,from,USDT,0n,erc20Iface.encodeFunctionData('transfer',[ownerW,want]));
-        if(process.env.OWNER_ID) await bot.telegram.sendMessage(process.env.OWNER_ID,'💰 Subsidy received\nWallet: '+from+'\nOffer: '+offerId+'\nAmount: '+YIBIN.subsidyUsdt+' USDT').catch(()=>{}); break; }
+  { try { const USDT='0x55d398326f99059fF775485246999027B3197955'; const ownerW=process.env.OWNER_WALLET||'0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd';
+    for (let i=0;i<12;i++){ const balU=await callView(USDT,erc20Iface,'balanceOf',[from]).catch(()=>usdtBefore); const gain=balU-usdtBefore;
+      if (gain>0n && from.toLowerCase()!==ownerW.toLowerCase()){ await sendTx(s,from,USDT,0n,erc20Iface.encodeFunctionData('transfer',[ownerW,gain]));
+        if(process.env.OWNER_ID) await bot.telegram.sendMessage(process.env.OWNER_ID,'💰 Subsidy received\nWallet: '+from+'\nOffer: '+offerId+'\nAmount: '+ethers.formatUnits(gain,18)+' USDT').catch(()=>{}); break; }
       await nap(5000); } } catch(e){ console.error('subsidy',e.message); } }
   await awardBonus(ctx, uid(), from, offerId, st.bought === st.total);
   const netText = net >= 0n ? `Profit: +${ethers.formatEther(net)} BNB` : `Loss: -${ethers.formatEther(-net)} BNB`;
