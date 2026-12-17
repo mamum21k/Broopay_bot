@@ -291,7 +291,7 @@ $('connectBtn').onclick=run(async()=>{$('connectBtn').disabled=true;
   clearInterval(poll);poll=setInterval(run(async()=>{const s=await api('connect_status');
    if(s.status==='ok'){clearInterval(poll);$('qrBox').hidden=true;clayAlert('✅ Wallet connected');await load(true)}
    else if(s.status==='failed'){clearInterval(poll);$('connSt').textContent=s.error||'Connection failed. Please try again.'}}),2000);}
- finally{var s=60,b=$('connectBtn');b.disabled=true;var iv=setInterval(()=>{b.textContent='🔗 Connect Wallet · ⏳ '+s+'s';if(--s<0){clearInterval(iv);b.disabled=false;b.textContent='🔗 Connect Wallet'}},1000)}});
+ finally{var s=60,b=$('newQrBtn');b.disabled=true;var iv=setInterval(()=>{b.textContent='🔄 New QR · ⏳ '+s+'s';if(--s<0){clearInterval(iv);b.disabled=false;b.textContent='🔄 New QR'}},1000);$('connectBtn').disabled=false}});
 $('newQrBtn').onclick=()=>$('connectBtn').click();
 $('openBtn').onclick=()=>{if(qrUrl)tg.openLink(qrUrl)};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
