@@ -137,7 +137,7 @@ function installOfferAdmin(d) {
     const v = await r.json(); cfgCache.set(api, { v, at: Date.now() }); return v;
   }
   async function harvestUrl(u) {
-    const out = { addrs: [], api: null, cfg: null, title: '' };
+    const out = { addrs: [], api: null, cfg: null, title: '', preflight: null };
     const url = new URL(u); const base = u.split('#')[0].split('?')[0].replace(/\/+$/, '');
     try {
       const { text } = await fetchText(u);
@@ -145,7 +145,9 @@ function installOfferAdmin(d) {
       out.addrs.push(...(text.match(ADDR_RE) || []));
       const srcs = [...text.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map(m => { try { return new URL(m[1], u).href; } catch { return null; } })
         .filter(x => x && new URL(x).origin === url.origin).slice(0, 6);
-      await Promise.all(srcs.map(async s => { try { out.addrs.push(...((await fetchText(s, 800_000)).text.match(ADDR_RE) || [])); } catch {} }));
+      if (/\/api\/preflight/.test(text)) out.preflight = url.origin + '/api/preflight';
+      await Promise.all(srcs.map(async s => { try { const t = (await fetchText(s, 800_000)).text; out.addrs.push(...(t.match(ADDR_RE) || []));
+        if (/\/api\/preflight/.test(t)) out.preflight = url.origin + '/api/preflight'; } catch {} }));
     } catch {}
     const hashId=(url.hash||'').replace('#','').trim();
     for (const api of [...new Set([...(hashId?[url.origin+'/x/'+hashId+'/api']:[]), base + '/api', url.origin + '/api', base.replace(/\/[^/]*$/, '') + '/api'])]) {
@@ -212,7 +214,7 @@ function installOfferAdmin(d) {
 
     // ১) লিঙ্ক থেকে অ্যাড্রেস + API কনফিগ
     const pages = await Promise.all(urls.map(harvestUrl));
-    const api = pages.find(p => p.api)?.api || null, cfg = pages.find(p => p.cfg)?.cfg || null;
+    const api = pages.find(p => p.api)?.api || null, cfg = pages.find(p => p.cfg)?.cfg || null, preflight = pages.find(p => p.preflight)?.preflight || null;
     const cfgAddr = [];
     if (cfg) for (const [k, v] of Object.entries(cfg)) if (typeof v === 'string' && ethers.isAddress(v) && /sale|contract|token|mint/i.test(k)) cfgAddr.push(v);
     const skip = new Set([WBNB, USDT, ROUTER, FACTORY, ZERO, referrer].map(x => String(x).toLowerCase()));
@@ -224,14 +226,17 @@ function installOfferAdmin(d) {
     }
     if (!cands.length) add('bad', 'কোনো কন্ট্রাক্ট অ্যাড্রেস পাওয়া যায়নি — লিঙ্ক/অ্যাড্রেস/প্রম্পট ঠিকমতো দিন');
     const infos = (await Promise.all(cands.map(probe))).filter(Boolean);
-    const sale = infos.find(x => x.kind === 'sale');
+    let sale = infos.find(x => x.kind === 'sale');
+    if (!sale && preflight && cfg) { const sa = Object.entries(cfg).find(([k, v]) => typeof v === 'string' && ethers.isAddress(v) && /sale/i.test(k))?.[1];
+      const ta = Object.entries(cfg).find(([k, v]) => typeof v === 'string' && ethers.isAddress(v) && /token/i.test(k))?.[1];
+      if (sa) sale = { addr: ethers.getAddress(sa), kind: 'sale', quote: ethers.parseEther(String((Number(cfg.mint_cost10_bnb) || 0.02) / 10)), tokenAddr: ta }; }
     let tokenInfo = tokenHint && infos.find(x => x.addr.toLowerCase() === tokenHint.toLowerCase())
       || (sale?.tokenAddr && (infos.find(x => x.addr.toLowerCase() === sale.tokenAddr.toLowerCase()) || await probe(sale.tokenAddr)))
       || infos.find(x => x.kind === 'token' && x.addr !== sale?.addr);
     const price = await bnbUsd();
     const ownerAddr = await ownerWallet().catch(() => null);
     const from = ownerAddr || ethers.Wallet.createRandom().address, ownerWalletUsed = !!ownerAddr;
-    const draft = { input: trim(text, 300), referrer, bonus, api, cfg: undefined, flags, cands, infos: infos.map(i => ({ addr: i.addr, kind: i.kind, symbol: i.symbol })), price, at: Date.now() };
+    const draft = { input: trim(text, 300), referrer, bonus, api, preflight, cfg: undefined, flags, cands, infos: infos.map(i => ({ addr: i.addr, kind: i.kind, symbol: i.symbol })), price, at: Date.now() };
     const sym = tokenInfo?.symbol || sale?.symbol || '';
     draft.title = titleHint ? trim(titleHint, 40) : (sym ? `${sym} Offer` : (pages[0]?.title || 'New Offer'));
 
@@ -265,8 +270,12 @@ function installOfferAdmin(d) {
         else if (draft.liq.bnb < 2) add('warn', `লিকুইডিটি কম (${fnum(draft.liq.bnb, 3)} BNB) — সেলে বড় প্রাইস ইমপ্যাক্ট হবে`);
         else add('ok', `সেল পথ আছে: লিকুইডিটি ${fnum(draft.liq.bnb, 2)} BNB`);
       }
-      const data = saleIface.encodeFunctionData('mintPhase2', [referrer]);
-      draft.dry = await dryRun(from, sale.addr, quote * 102n / 100n, data); draft.dry.from = ownerWalletUsed ? 'আপনার ওয়ালেট' : 'নতুন টেস্ট অ্যাড্রেস';
+      if (preflight) { const pf = await (await fetch(`${preflight}?address=${from}&shares=${draft.shares}&referrer=${referrer}`)).json().catch(() => ({}));
+        if (pf.transaction) { draft.dry = await dryRun(from, pf.transaction.to, BigInt(pf.transaction.value), pf.transaction.data); add('ok', 'Preflight mint route পাওয়া গেছে — bot নিজে fresh হিসাব নিয়ে mint করবে'); }
+        else draft.dry = { ok: false, err: 'preflight: ' + (pf.error?.code || pf.error || 'unknown') }; }
+      else { const data = saleIface.encodeFunctionData('mintPhase2', [referrer]);
+        draft.dry = await dryRun(from, sale.addr, quote * 102n / 100n, data); }
+      draft.dry.from = ownerWalletUsed ? 'আপনার ওয়ালেট' : 'নতুন টেস্ট অ্যাড্রেস';
       if (draft.dry.ok) add('ok', `মিন্ট সিমুলেশন সফল (${draft.dry.from}, gas ${fnum(draft.dry.gas, 0)})`);
       else add(ownerWalletUsed ? 'bad' : 'warn', `মিন্ট সিমুলেশন ব্যর্থ (${draft.dry.from}): ${draft.dry.err}`);
       if (!api) add('warn', 'API পাওয়া যায়নি: preregister/লাইভ প্রফিট ছাড়াই চলবে। অফারটির নিজস্ব preregister লাগলে মিন্ট ব্যর্থ হবে — আগে নিজের ওয়ালেটে টেস্ট করুন');
@@ -337,7 +346,7 @@ function installOfferAdmin(d) {
   function publish(x, ownerOnly) {
     const list = allOffers(), id = slug(x);
     const entry = { id, title: x.title, active: true, ownerOnly: !!ownerOnly, bonus: x.bonus, referrer: x.referrer, createdAt: Date.now() };
-    if (x.kind === 'yibin') Object.assign(entry, { job: 'yibin', sale: x.sale, token: x.token, ...(x.api ? { api: x.api } : {}), shares: x.shares, costBnb: String(+x.needBnb.toFixed(6)), ...(x.poolKey ? { poolKey: x.poolKey } : {}) });
+    if (x.kind === 'yibin') Object.assign(entry, { job: 'yibin', sale: x.sale, token: x.token, ...(x.api ? { api: x.api } : {}), ...(x.preflight ? { preflight: x.preflight } : {}), shares: x.shares, costBnb: String(+x.needBnb.toFixed(6)), ...(x.poolKey ? { poolKey: x.poolKey } : {}) });
     else {
       const jobKey = 'g_' + id, cfg = readJson(CONFIG_FILE, {});
       cfg[jobKey] = { title: x.title, steps: [{ name: x.generic.name, to: x.sale, bnb: x.generic.bnb, fn: x.generic.sig, args: x.generic.args }] };
