@@ -1895,10 +1895,15 @@ async function runYibin(ctx, s, offerId = 'yibin') {
       const mh=await sendTx(s,from,YIBIN.sale,value,iIface.encodeFunctionData('mintWithBNB',[BigInt(remaining),limits,referrer]));
       hashes.push(mh); spent=q[2]; st.bought=remaining; show(80);
     } else if (YIBIN.preflight) {
-      const pf = await (await fetch(`${YIBIN.preflight}?address=${from}&shares=${remaining}&referrer=${referrer}`)).json();
-      if (!pf.transaction) throw new Error('Mint preflight failed: ' + (pf.error?.code || pf.error || 'unknown') + '. Try again.');
-      const mh = await sendTx(s, from, pf.transaction.to, BigInt(pf.transaction.value), pf.transaction.data);
-      hashes.push(mh); spent = BigInt(pf.costWei); st.bought = remaining; show(80);
+      let lastErr;
+      for (let attempt = 0; attempt < 10; attempt++) {   // supply দ্রুত বদলালে expectedStart পুরনো হয়ে revert হয়: fresh preflight নিয়ে আবার
+        const pf = await (await fetch(`${YIBIN.preflight}?address=${from}&shares=${remaining}&referrer=${referrer}`)).json();
+        if (!pf.transaction) throw new Error('Mint preflight failed: ' + (pf.error?.code || pf.error || 'unknown') + '. Try again.');
+        try { const mh = await sendTx(s, from, pf.transaction.to, BigInt(pf.transaction.value), pf.transaction.data);
+          hashes.push(mh); spent = BigInt(pf.costWei || pf.transaction.value); st.bought = remaining; show(80); lastErr = null; break;
+        } catch (e) { lastErr = e; if (!/revert|reject|estimate|preview/i.test(e.message)) throw e; await nap(700); }
+      }
+      if (lastErr) throw lastErr;
     } else for (let i = 0; i < remaining; i++) {
       const q=quote0; const value=q*102n/100n; let mh; try { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('mintPhase2', [referrer])); }
       catch { try { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('mint', [referrer])); }
