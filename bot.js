@@ -1896,12 +1896,14 @@ async function runYibin(ctx, s, offerId = 'yibin') {
       hashes.push(mh); spent=q[2]; st.bought=remaining; show(80);
     } else if (YIBIN.preflight) {
       let lastErr;
-      for (let attempt = 0; attempt < 10; attempt++) {   // supply দ্রুত বদলালে expectedStart পুরনো হয়ে revert হয়: fresh preflight নিয়ে আবার
-        const pf = await (await fetch(`${YIBIN.preflight}?address=${from}&shares=${remaining}&referrer=${referrer}`)).json();
-        if (!pf.transaction) throw new Error('Mint preflight failed: ' + (pf.error?.code || pf.error || 'unknown') + '. Try again.');
+      for (let attempt = 0; attempt < 25; attempt++) {   // supply দ্রুত বদলালে expectedStart পুরনো হয়ে revert হয়: fresh preflight নিয়ে সাথে সাথে আবার (আমি নিজে যেভাবে mint করি)
+        const pf = await (await fetch(`${YIBIN.preflight}?address=${from}&shares=${remaining}&referrer=${referrer}`)).json().catch(() => ({}));
+        if (!pf.transaction) { const code = pf.error?.code || pf.error || 'unknown';
+          if (/supplycap|quota|noagent|insufficient/i.test(String(code))) throw new Error('Mint preflight failed: ' + code + '. Try again.');
+          lastErr = new Error('Mint preflight failed: ' + code); await nap(400); continue; }
         try { const mh = await sendTx(s, from, pf.transaction.to, BigInt(pf.transaction.value), pf.transaction.data);
           hashes.push(mh); spent = BigInt(pf.costWei || pf.transaction.value); st.bought = remaining; show(80); lastErr = null; break;
-        } catch (e) { lastErr = e; if (!/revert|reject|estimate|preview/i.test(e.message)) throw e; await nap(700); }
+        } catch (e) { lastErr = e; if (/insufficient|balance|quota|noagent/i.test(e.message)) throw e; await nap(400); }
       }
       if (lastErr) throw lastErr;
     } else for (let i = 0; i < remaining; i++) {
