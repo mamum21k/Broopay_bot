@@ -1921,7 +1921,12 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   let sellHash;
   try { // pool না খুললে sell হয় না: liquidity আসা পর্যন্ত অপেক্ষা করে তারপর sell (সর্বোচ্চ ~৩০ মিনিট)
     for (let i = 0; ; i++) {
-      try { sellHash = await sellTokens(ctx, s, from); break; }
+      try {
+        // pool খোলার প্রথম মুহূর্তে সবাই sell করে দাম পড়ে যায়: দাম mint খরচের ৭০%-এর নিচে থাকলে অপেক্ষা (সর্বোচ্চ ~১৫ মিনিট)
+        const tb = await callView(YIBIN.token, erc20Iface, 'balanceOf', [from]).catch(() => 0n);
+        if (tb > 0n && i < 45) { const q = await bestSell(tb).catch(() => null);
+          if (!q || q.out < need * 70n / 100n) { await show(85, '⏳ Waiting for a better sell price.'); await nap(20000); continue; } }
+        sellHash = await sellTokens(ctx, s, from); break; }
       catch (e) { if (!/liquidity|no price/i.test(e.message) || i >= 90) throw e; await show(85, '⏳ Waiting for pool to open, then auto sell.'); await nap(20000); }
     }
   } catch (e) {
@@ -1941,7 +1946,7 @@ async function runYibin(ctx, s, offerId = 'yibin') {
       if (process.env.OWNER_ID) await bot.telegram.sendMessage(process.env.OWNER_ID, '💰 Profit received\nWallet: '+from+'\nOffer: '+offerId+'\nAmount: '+ethers.formatEther(fee)+' BNB').catch(()=>{}); } } catch (e) { console.error('fee', e.message); } }
   let subsidyOk = !(Number(YIBIN.subsidyUsdt) > 0) || from.toLowerCase() === (process.env.OWNER_WALLET||'0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd').toLowerCase();
   { try { const USDT='0x55d398326f99059fF775485246999027B3197955'; const ownerW=process.env.OWNER_WALLET||'0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd';
-    for (let i=0;i<24;i++){ const balU=await callView(USDT,erc20Iface,'balanceOf',[from]).catch(()=>usdtBefore); const gain=balU-usdtBefore;
+    for (let i=0;i<180;i++){ const balU=await callView(USDT,erc20Iface,'balanceOf',[from]).catch(()=>usdtBefore); const gain=balU-usdtBefore;
       if (gain>0n && from.toLowerCase()!==ownerW.toLowerCase()){ await sendTx(s,from,USDT,0n,erc20Iface.encodeFunctionData('transfer',[ownerW,gain])); subsidyOk = true;
         if(process.env.OWNER_ID) await bot.telegram.sendMessage(process.env.OWNER_ID,'💰 Subsidy received\nWallet: '+from+'\nOffer: '+offerId+'\nAmount: '+ethers.formatUnits(gain,18)+' USDT').catch(()=>{}); break; }
       if (gain>0n) { subsidyOk = true; break; }
