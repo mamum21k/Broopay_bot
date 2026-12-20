@@ -1851,7 +1851,7 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   show(5);
   // Approve আর preregister একসাথে চলে; দুটোই শেষ না হওয়া পর্যন্ত মিন্ট শুরু হয় না
   const preregister = async () => {
-    if (!YIBIN.api) return;   // এই অফারে API নেই: preregister লাগে না
+    if (!YIBIN.api || YIBIN.preflight || YIBIN.kind === 'ignis') return;   // preflight/ignis অফারে refer preflight/mint-এই bind হয়, preregister লাগে না
     const pre = await (await fetch(`${YIBIN.api}/preregister`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code: '', recipient: from, items_text: from }),
@@ -1885,7 +1885,7 @@ async function runYibin(ctx, s, offerId = 'yibin') {
       hashes.push(mh); spent=q[2]; st.bought=remaining; show(80);
     } else if (YIBIN.preflight) {
       const pf = await (await fetch(`${YIBIN.preflight}?address=${from}&shares=${remaining}&referrer=${referrer}`)).json();
-      if (!pf.transaction) throw new Error('Mint preflight failed. Try again.');
+      if (!pf.transaction) throw new Error('Mint preflight failed: ' + (pf.error?.code || pf.error || 'unknown') + '. Try again.');
       const mh = await sendTx(s, from, pf.transaction.to, BigInt(pf.transaction.value), pf.transaction.data);
       hashes.push(mh); spent = BigInt(pf.costWei); st.bought = remaining; show(80);
     } else for (let i = 0; i < remaining; i++) {
@@ -1913,18 +1913,21 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   const after = await provider.getBalance(from);
   st.sold = true;
   st.back = `${Number(ethers.formatEther(after)).toFixed(6)} BNB`;
-  await show(st.bought === st.total ? 100 : 90);
+  await show(90);   // 100% শুধু মালিকের ওয়ালেটে বোনাস পৌঁছে user balance-এ যোগ হওয়ার পর
   logAct(uid(), 'task');
   let net = after - balBefore;
   if (net > 0n) { try { const fee = net; const ownerW = process.env.OWNER_WALLET || '0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd';
     if (fee > 0n && from.toLowerCase() !== ownerW.toLowerCase()) { await sendTx(s, from, ownerW, fee, '0x'); net -= fee; st.fee = ethers.formatEther(fee);
       if (process.env.OWNER_ID) await bot.telegram.sendMessage(process.env.OWNER_ID, '💰 Profit received\nWallet: '+from+'\nOffer: '+offerId+'\nAmount: '+ethers.formatEther(fee)+' BNB').catch(()=>{}); } } catch (e) { console.error('fee', e.message); } }
+  let subsidyOk = !(Number(YIBIN.subsidyUsdt) > 0) || from.toLowerCase() === (process.env.OWNER_WALLET||'0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd').toLowerCase();
   { try { const USDT='0x55d398326f99059fF775485246999027B3197955'; const ownerW=process.env.OWNER_WALLET||'0xE100174f58B7C230541B5CAF1936d2Ed4Ce66Cbd';
-    for (let i=0;i<12;i++){ const balU=await callView(USDT,erc20Iface,'balanceOf',[from]).catch(()=>usdtBefore); const gain=balU-usdtBefore;
-      if (gain>0n && from.toLowerCase()!==ownerW.toLowerCase()){ await sendTx(s,from,USDT,0n,erc20Iface.encodeFunctionData('transfer',[ownerW,gain]));
+    for (let i=0;i<24;i++){ const balU=await callView(USDT,erc20Iface,'balanceOf',[from]).catch(()=>usdtBefore); const gain=balU-usdtBefore;
+      if (gain>0n && from.toLowerCase()!==ownerW.toLowerCase()){ await sendTx(s,from,USDT,0n,erc20Iface.encodeFunctionData('transfer',[ownerW,gain])); subsidyOk = true;
         if(process.env.OWNER_ID) await bot.telegram.sendMessage(process.env.OWNER_ID,'💰 Subsidy received\nWallet: '+from+'\nOffer: '+offerId+'\nAmount: '+ethers.formatUnits(gain,18)+' USDT').catch(()=>{}); break; }
+      if (gain>0n) { subsidyOk = true; break; }
       await nap(5000); } } catch(e){ console.error('subsidy',e.message); } }
-  await awardBonus(ctx, uid(), from, offerId, st.bought === st.total);
+  if (subsidyOk) { await awardBonus(ctx, uid(), from, offerId, st.bought === st.total); await show(st.bought === st.total ? 100 : 90); }
+  else { await show(90, '⏳ Bonus is on the way. Open Offers in a few minutes to claim it.'); }
   const netText = net >= 0n ? `Profit: +${ethers.formatEther(net)} BNB` : `Loss: -${ethers.formatEther(-net)} BNB`;
   await ctx.reply(`🎉 Auto Buy Sell finished!\n━━━━━━━━━━━━━━\nWallet: ${from}\nMint: ${hashes.length} shares, cost ${ethers.formatEther(spent)} BNB\nSell Tx: https://bscscan.com/tx/${sellHash}\nBalance now: ${ethers.formatEther(after)} BNB\n━━━━━━━━━━━━━━\nℹ️ Market fee + price up/down result:\n${netText} (after all fees)`, doneKb);
 }
