@@ -1919,8 +1919,12 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   }
   show(85);
   let sellHash;
-  try { sellHash = await sellTokens(ctx, s, from); }
-  catch (e) {
+  try { // pool না খুললে sell হয় না: liquidity আসা পর্যন্ত অপেক্ষা করে তারপর sell (সর্বোচ্চ ~৩০ মিনিট)
+    for (let i = 0; ; i++) {
+      try { sellHash = await sellTokens(ctx, s, from); break; }
+      catch (e) { if (!/liquidity|no price/i.test(e.message) || i >= 90) throw e; await show(85, '⏳ Waiting for pool to open, then auto sell.'); await nap(20000); }
+    }
+  } catch (e) {
     await show(85, '❌ Sell failed');  // এখানে অপেক্ষা করে ক্রম ঠিক রাখা হয়
     await ctx.reply(`⚠️ Mint done, but the sell failed.\n${humanError(e)}\nTap Sell again to retry selling.`,
       Markup.inlineKeyboard([[Markup.button.callback('🔁 Sell again', `sellagain:${s}:${offerId}`)]]));
