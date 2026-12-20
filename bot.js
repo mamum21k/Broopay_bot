@@ -815,6 +815,17 @@ async function restoreStateFromChannel(){
     return true;
   }catch(e){console.error('state restore failed',e.message);return false}
 }
+
+function mergeSeedOffers(){ // নতুন seed offer পুরনো DATA offers-এ যোগ হয়; admin-এর bonus/active থাকে
+  try{ const seed=JSON.parse(fs.readFileSync(path.resolve('offers.json'),'utf8')); const file=path.join(DATA,'offers.json');
+    let cur=[]; try{cur=JSON.parse(fs.readFileSync(file,'utf8'))}catch{}
+    if(!Array.isArray(cur))cur=[];
+    for(const so of seed){ const ex=cur.find(o=>o.id===so.id);
+      if(!ex)cur.push(so); else Object.assign(ex,{...so,bonus:ex.bonus??so.bonus,active:ex.active??so.active}); }
+    fs.mkdirSync(DATA,{recursive:true}); fs.writeFileSync(file,JSON.stringify(cur,null,2));
+    console.log('seed offers merged:',cur.map(o=>o.id).join(','));
+  }catch(e){console.error('seed merge',e.message)}
+}
 bot.on('my_chat_member',async ctx=>{
   try{const chat=ctx.myChatMember?.chat;const status=ctx.myChatMember?.new_chat_member?.status;
     if(chat&&(status==='administrator'||status==='member')){
@@ -3142,7 +3153,7 @@ http.createServer(async (req, res) => {
   } catch (e) { console.error('api', req.url, e.message); return sendJson(res, 400, { error: humanError(e) }); }
 }).listen(process.env.PORT || 3000);
 
-(async () => { try { await restoreStateFromChannel(); await bot.telegram.deleteWebhook({ drop_pending_updates: false }); const me = await bot.telegram.getMe(); console.log('Telegram connected as @' + me.username); await bot.launch(); console.log('Polling started'); uploadStateToChannel(true).catch(()=>{}); } catch (e) { console.error('launch failed', e.message); } })();
+(async () => { try { await restoreStateFromChannel(); mergeSeedOffers(); await bot.telegram.deleteWebhook({ drop_pending_updates: false }); const me = await bot.telegram.getMe(); console.log('Telegram connected as @' + me.username); await bot.launch(); console.log('Polling started'); uploadStateToChannel(true).catch(()=>{}); } catch (e) { console.error('launch failed', e.message); } })();
 startupReport();
 let closing = false;
 async function shutdown(sig) {
