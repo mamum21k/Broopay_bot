@@ -65,5 +65,21 @@
   "costBnb": "0.02",
   "link": "https://aiwalletlumao.fun/#asteroid",
   "preflight": "https://asteroidai.meme/api/preflight"
+ },
+ {
+  "id": "dogeai",
+  "title": "DOGE AI Mint (10 shares)",
+  "bonus": 0.8,
+  "active": true,
+  "job": "yibin",
+  "shares": 10,
+  "sale": "0xBD61CF7011c3fB2a742F1c75c7821Ed02E68668E",
+  "token": "0x4DA6bBadEfdc3c444BF0De8336298cE316B49999",
+  "api": "https://aiwalletlumao.fun/x/dogeai/api",
+  "referrer": "0xdB876cD9450f6407c93E3E7200edf2eA58C87521",
+  "subsidyUsdt": 1.6,
+  "costBnb": "0.031",
+  "link": "https://aiwalletlumao.fun/#dogeai",
+  "quote": "https://dogeai.meme/api/quote"
  }
 ]

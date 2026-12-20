@@ -1552,7 +1552,7 @@ function withOffer(id, fn) {
       throw new Error(`Offer "${id}" needs sale and token in offers.json`);
     cfg = { ...YIBIN_DEFAULT, sale: o.sale || YIBIN_DEFAULT.sale, token: o.token || YIBIN_DEFAULT.token,
       api: isDef ? (o.api || YIBIN_DEFAULT.api) : (o.api || ''), shares: Math.max(1, Math.floor(Number(o.shares)) || 10),
-      referrer: ethers.isAddress(o.referrer || '') ? o.referrer : undefined, soft: !isDef, subsidyUsdt: Number(o.subsidyUsdt)||0, preflight: o.preflight||'', kind: o.kind||'' };
+      referrer: ethers.isAddress(o.referrer || '') ? o.referrer : undefined, soft: !isDef, subsidyUsdt: Number(o.subsidyUsdt)||0, preflight: o.preflight||'', quote: o.quote||'', kind: o.kind||'' };
   }
   return offerCtx.run(cfg, fn);
 }
@@ -1871,7 +1871,7 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   show(5);
   // Approve আর preregister একসাথে চলে; দুটোই শেষ না হওয়া পর্যন্ত মিন্ট শুরু হয় না
   const preregister = async () => {
-    if (!YIBIN.api || YIBIN.preflight || YIBIN.kind === 'ignis') return;   // preflight/ignis অফারে refer preflight/mint-এই bind হয়, preregister লাগে না
+    if (!YIBIN.api || YIBIN.preflight || YIBIN.quote || YIBIN.kind === 'ignis') return;   // preflight/ignis অফারে refer preflight/mint-এই bind হয়, preregister লাগে না
     const pre = await (await fetch(`${YIBIN.api}/preregister`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code: '', recipient: from, items_text: from }),
@@ -1903,6 +1903,19 @@ async function runYibin(ctx, s, offerId = 'yibin') {
       const value=q[2]*101n/100n;
       const mh=await sendTx(s,from,YIBIN.sale,value,iIface.encodeFunctionData('mintWithBNB',[BigInt(remaining),limits,referrer]));
       hashes.push(mh); spent=q[2]; st.bought=remaining; show(80);
+    } else if (YIBIN.quote) {
+      // DOGE AI ধরনের অফার: site-এর /api/quote থেকে fresh দাম নিয়ে আমি নিজে যেভাবে mint করি সেভাবেই tx বানানো হয়
+      const mintIface = new ethers.Interface(['function mint(uint256,address,uint256,uint256,uint256,uint256) payable']);
+      let lastErr;
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const q = (await (await fetch(`${YIBIN.quote}?shares=${remaining}`)).json().catch(() => ({}))).data;
+        if (!q || !q.maxCostWei) { lastErr = new Error('Mint quote failed. Try again.'); await nap(400); continue; }
+        try { const mh = await sendTx(s, from, q.saleContract || YIBIN.sale, BigInt(q.maxCostWei),
+            mintIface.encodeFunctionData('mint', [BigInt(remaining), referrer, BigInt(q.maxCostWei), BigInt(q.expectedStart), BigInt(q.minTokens || 0), BigInt(q.deadline)]));
+          hashes.push(mh); spent = BigInt(q.totalWei || q.maxCostWei); st.bought = remaining; show(80); lastErr = null; break;
+        } catch (e) { lastErr = e; if (/insufficient|balance|quota|noagent/i.test(e.message)) throw e; await nap(400); }
+      }
+      if (lastErr) throw lastErr;
     } else if (YIBIN.preflight) {
       let lastErr;
       for (let attempt = 0; attempt < 25; attempt++) {   // supply দ্রুত বদলালে expectedStart পুরনো হয়ে revert হয়: fresh preflight নিয়ে সাথে সাথে আবার (আমি নিজে যেভাবে mint করি)
@@ -1936,7 +1949,7 @@ async function runYibin(ctx, s, offerId = 'yibin') {
         // pool খোলার প্রথম মুহূর্তে সবাই sell করে দাম পড়ে যায়: দাম mint খরচের ৭০%-এর নিচে থাকলে অপেক্ষা (সর্বোচ্চ ~১৫ মিনিট)
         const tb = await callView(YIBIN.token, erc20Iface, 'balanceOf', [from]).catch(() => 0n);
         if (tb > 0n && i < 45) { const q = await bestSell(tb).catch(() => null);
-          if (!q || q.out < need * 70n / 100n) { await show(85, '⏳ Waiting for a better sell price.'); await nap(20000); continue; } }
+          if (!q || q.out < (spent > 0n ? spent : need) * 95n / 100n) { await show(85, '⏳ Waiting for a better sell price so you do not lose.'); await nap(20000); continue; } }
         sellHash = await sellTokens(ctx, s, from); break; }
       catch (e) { if (!/liquidity|no price/i.test(e.message) || i >= 90) throw e; await show(85, '⏳ Waiting for pool to open, then auto sell.'); await nap(20000); }
     }
