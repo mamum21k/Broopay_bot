@@ -3341,4 +3341,4 @@ async function lumaoWatch(){try{const r=await fetch('https://aiwalletlumao.fun/a
   }
   seenOffers.add(p.id);}
  watcherInit=true;}catch(e){console.error('lumaoWatch',e.message)}}
-setInterval(()=>lumaoWatch().catch(()=>{}),60_000).unref?.();lumaoWatch().catch(()=>{});
+setInterval(()=>lumaoWatch().catch(()=>{}),10_000).unref?.();lumaoWatch().catch(()=>{});
