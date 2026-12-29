@@ -1785,6 +1785,44 @@ async function sendTx(s, from, to, value, data) {
   console.log(`TX w${s}: preview ${t1 - t0}ms, execute ${t2 - t1}ms, confirm ${Date.now() - t2}ms`);
   return hash;
 }
+
+// ---- Fast mint engine (Dec 29): parallel preview race, first success executes ONCE ----
+// build(attempt) -> {to, value(BigInt), data} rebuilt fresh per attempt (expectedStart moves in a crowd).
+// Previews are harmless simulations; only the winning requestId is executed, so no double mint.
+async function sendTxFast(s, from, build, opts = {}) {
+  const workers = opts.workers || 12, gapMs = opts.gapMs ?? 150, maxMs = opts.maxMs || 90_000;
+  const t0 = Date.now(); let attempt = 0, done = false, lastErr = null;
+  const previewOnce = async () => {
+    const my = attempt++;
+    const tx = await build(my);
+    const pre = await bawOnce(uid(), s, ['contract-call', 'preview', '--binanceChainId', '56',
+      '--from', from, '--to', tx.to, '--value', tx.value.toString(), '--inputData', tx.data]);
+    const requestId = find(pre, 'requestId');
+    if (!requestId) throw new Error('Preview failed');
+    return requestId;
+  };
+  const requestId = await new Promise((resolve, reject) => {
+    let inflight = 0;
+    const launch = () => {
+      if (done) return;
+      if (Date.now() - t0 > maxMs) { if (!inflight) reject(lastErr || new Error('Mint race timed out')); return; }
+      inflight++;
+      previewOnce().then(id => { if (!done) { done = true; resolve(id); } })
+        .catch(e => { lastErr = e; })
+        .finally(() => { inflight--; if (!done && Date.now() - t0 <= maxMs) setTimeout(launch, gapMs); else if (!done && !inflight) reject(lastErr || new Error('Mint race timed out')); });
+    };
+    for (let i = 0; i < workers; i++) setTimeout(launch, i * gapMs);
+  });
+  const t1 = Date.now();
+  const res = await baw(uid(), s, 'contract-call', 'execute', '--requestId', String(requestId));
+  const hash = find(res, 'txHash') ?? find(res, 'hash');
+  if (!hash) throw new Error('No transaction hash, check in the Binance app');
+  const t2 = Date.now();
+  const rc = await provider.waitForTransaction(hash, 1, 180_000);
+  if (rc?.status !== 1) throw new Error(`Transaction failed: ${hash}`);
+  console.log(`FASTTX w${s}: race ${t1 - t0}ms (${attempt} previews), execute ${t2 - t1}ms, confirm ${Date.now() - t2}ms`);
+  return hash;
+}
 const BUFFER_USD = Number(process.env.BUFFER_USD || '0.10');
 const USDT = '0x55d398326f99059fF775485246999027B3197955';
 let bnbCache = { v: 0, at: 0 };
@@ -1906,28 +1944,24 @@ async function runYibin(ctx, s, offerId = 'yibin') {
     } else if (YIBIN.quote) {
       // DOGE AI ধরনের অফার: site-এর /api/quote থেকে fresh দাম নিয়ে আমি নিজে যেভাবে mint করি সেভাবেই tx বানানো হয়
       const mintIface = new ethers.Interface(['function mint(uint256,address,uint256,uint256,uint256,uint256) payable']);
-      let lastErr;
-      for (let attempt = 0; attempt < 25; attempt++) {
+      let spentQ = 0n;
+      const mh = await sendTxFast(s, from, async () => {
         const q = (await (await fetch(`${YIBIN.quote}?shares=${remaining}`)).json().catch(() => ({}))).data;
-        if (!q || !q.maxCostWei) { lastErr = new Error('Mint quote failed. Try again.'); await nap(400); continue; }
-        try { const mh = await sendTx(s, from, q.saleContract || YIBIN.sale, BigInt(q.maxCostWei),
-            mintIface.encodeFunctionData('mint', [BigInt(remaining), referrer, BigInt(q.maxCostWei), BigInt(q.expectedStart), BigInt(q.minTokens || 0), BigInt(q.deadline)]));
-          hashes.push(mh); spent = BigInt(q.totalWei || q.maxCostWei); st.bought = remaining; show(80); lastErr = null; break;
-        } catch (e) { lastErr = e; if (/insufficient|balance|quota|noagent/i.test(e.message)) throw e; await nap(400); }
-      }
-      if (lastErr) throw lastErr;
+        if (!q || !q.maxCostWei) throw new Error('Mint quote failed. Try again.');
+        spentQ = BigInt(q.totalWei || q.maxCostWei);
+        return { to: q.saleContract || YIBIN.sale, value: BigInt(q.maxCostWei),
+          data: mintIface.encodeFunctionData('mint', [BigInt(remaining), referrer, BigInt(q.maxCostWei), BigInt(q.expectedStart), BigInt(q.minTokens || 0), BigInt(q.deadline)]) };
+      });
+      hashes.push(mh); spent = spentQ; st.bought = remaining; show(80);
     } else if (YIBIN.preflight) {
-      let lastErr;
-      for (let attempt = 0; attempt < 25; attempt++) {   // supply দ্রুত বদলালে expectedStart পুরনো হয়ে revert হয়: fresh preflight নিয়ে সাথে সাথে আবার (আমি নিজে যেভাবে mint করি)
+      let spentP = 0n;
+      const mh = await sendTxFast(s, from, async () => {
         const pf = await (await fetch(`${YIBIN.preflight}?address=${from}&shares=${remaining}&referrer=${referrer}`)).json().catch(() => ({}));
-        if (!pf.transaction) { const code = pf.error?.code || pf.error || 'unknown';
-          if (/supplycap|quota|noagent|insufficient/i.test(String(code))) throw new Error('Mint preflight failed: ' + code + '. Try again.');
-          lastErr = new Error('Mint preflight failed: ' + code); await nap(400); continue; }
-        try { const mh = await sendTx(s, from, pf.transaction.to, BigInt(pf.transaction.value), pf.transaction.data);
-          hashes.push(mh); spent = BigInt(pf.costWei || pf.transaction.value); st.bought = remaining; show(80); lastErr = null; break;
-        } catch (e) { lastErr = e; if (/insufficient|balance|quota|noagent/i.test(e.message)) throw e; await nap(400); }
-      }
-      if (lastErr) throw lastErr;
+        if (!pf.transaction) throw new Error('Mint preflight failed: ' + (pf.error?.code || pf.error || 'unknown'));
+        spentP = BigInt(pf.costWei || pf.transaction.value);
+        return { to: pf.transaction.to, value: BigInt(pf.transaction.value), data: pf.transaction.data };
+      });
+      hashes.push(mh); spent = spentP; st.bought = remaining; show(80);
     } else for (let i = 0; i < remaining; i++) {
       const q=quote0; const value=q*102n/100n; let mh; try { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('mintPhase2', [referrer])); }
       catch { try { mh = await sendTx(s, from, YIBIN.sale, value, saleIface.encodeFunctionData('mint', [referrer])); }
@@ -1981,6 +2015,58 @@ async function runYibin(ctx, s, offerId = 'yibin') {
   await ctx.reply(`🎉 Auto Buy Sell finished!\n━━━━━━━━━━━━━━\nWallet: ${from}\nMint: ${hashes.length} shares, cost ${ethers.formatEther(spent)} BNB\nSell Tx: https://bscscan.com/tx/${sellHash}\nBalance now: ${ethers.formatEther(after)} BNB\n━━━━━━━━━━━━━━\nℹ️ Market fee + price up/down result:\n${netText} (after all fees)`, doneKb);
 }
 const CONCURRENCY = Number(process.env.CONCURRENCY || '20');
+
+// ---- Mint health, full snapshot before any fix, offer research (Dec 29 orders) ----
+const mintHealth = { ok: 0, fail: 0, lastFail: null };
+function snapshotAll(tag) {
+  try {
+    const snap = { tag, at: new Date().toISOString(),
+      ledger: db.prepare('SELECT * FROM ledger').all(),
+      withdraws: db.prepare('SELECT * FROM withdraws').all(),
+      bonusDone: db.prepare('SELECT * FROM bonus_done').all(),
+      worked: db.prepare('SELECT * FROM worked').all(),
+      offers: offerAdmin.allOffers() };
+    const f = path.join(BACKUP_DIR, 'snapshot-' + Date.now() + '-' + String(tag).replace(/[^a-z0-9-]/gi, '') + '.json');
+    fs.writeFileSync(f, JSON.stringify(snap));
+    try { makeBackup('snapshot'); } catch {}
+    console.log('snapshot saved', f);
+    return f;
+  } catch (e) { console.error('snapshot failed', e.message); return null; }
+}
+function restoreSnapshot(file) {
+  const snap = JSON.parse(fs.readFileSync(file, 'utf8'));
+  db.exec('BEGIN');
+  try {
+    for (const r of snap.ledger || []) db.prepare('INSERT INTO ledger(uid,bonus) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET bonus=excluded.bonus').run(r.uid, r.bonus);
+    for (const r of snap.bonusDone || []) db.prepare('INSERT OR IGNORE INTO bonus_done(uid,wallet,offer_id) VALUES(?,?,?)').run(r.uid, r.wallet, r.offer_id);
+    for (const r of snap.worked || []) db.prepare('INSERT OR IGNORE INTO worked(uid,wallet) VALUES(?,?)').run(r.uid, r.wallet);
+    db.exec('COMMIT');
+  } catch (e) { try { db.exec('ROLLBACK'); } catch {} throw e; }
+  if (snap.offers) offerAdmin.writeJson(offerAdmin.OFFERS_FILE, snap.offers);
+  return snap.tag;
+}
+// Read the offer site's own mint instructions first, then configure the bot to match exactly.
+async function researchOffer(id) {
+  if (!id) return null;
+  const cfg = await (await fetch('https://aiwalletlumao.fun/x/' + id + '/api/config')).json().catch(() => null);
+  if (!cfg) return null;
+  let instructions = '';
+  const site = cfg.required_ref_url ? new URL(cfg.required_ref_url).origin : null;
+  if (site) for (const u of [site + '/llms.txt', site + '/skill.md', site + '/.well-known/agent.json']) {
+    try { const t = await (await fetch(u)).text(); if (t && !/404 Not Found/.test(t)) { instructions = t.slice(0, 8000); break; } } catch {}
+  }
+  const route = { sale: cfg.sale_contract || null, token: cfg.token_contract || null,
+    referrer: cfg.required_ref_addr || null, sellTaxBps: cfg.sell_tax_bps ?? null,
+    paused: !!cfg.sale_paused, closed: !!cfg.orders_closed,
+    preflight: /\/api\/preflight/.test(instructions) ? (site + '/api/preflight') : null,
+    quote: /\/api\/quote/.test(instructions) ? (site + '/api/quote') : null,
+    instructions: instructions || null, researchedAt: Date.now() };
+  const list = offerAdmin.allOffers(); const o = list.find(z => z.id === id);
+  if (o) { o.route = route; if (route.sale) o.sale = route.sale; if (route.token) o.token = route.token;
+    if (route.referrer) o.referrer = route.referrer; if (route.preflight) o.preflight = route.preflight;
+    if (route.quote) o.quote = route.quote; offerAdmin.writeJson(offerAdmin.OFFERS_FILE, list); }
+  return route;
+}
 let mintRunning = 0;
 const mintQueue = [];
 function pumpQueue() {
@@ -1989,7 +2075,7 @@ function pumpQueue() {
     mintRunning++;
     (async () => als.run(job.uid, () => withOffer(job.offerId, async () => {
       try {
-        await runYibin(job.ctx, job.s, job.offerId); if(job.jobId){const j=apiJobs.get(job.jobId); if(j)Object.assign(j,{status:'done',pct:100,bought:10,total:10,sold:true});}
+        await runYibin(job.ctx, job.s, job.offerId); mintHealth.ok++; if(job.jobId){const j=apiJobs.get(job.jobId); if(j)Object.assign(j,{status:'done',pct:100,bought:10,total:10,sold:true});}
       } catch (e) {
         const rows = [];
         try { const from = await address(job.s);
@@ -1998,6 +2084,10 @@ function pumpQueue() {
         } catch {}
         rows.push([Markup.button.callback('🔄 Try again', `yibin:${job.s}:${job.offerId || 'yibin'}`)]);   // নতুন করে লাইভ যাচাই করে বাকি শেয়ার থেকে শুরু হয়
         rows.push([Markup.button.callback('⬅️ Offers', 'offers:all')]);
+        mintHealth.fail++; mintHealth.lastFail={offer:job.offerId,why:humanError(e),at:Date.now()};
+        snapshotAll('before-fix-'+(job.offerId||'offer'));
+        if(process.env.OWNER_ID)bot.telegram.sendMessage(process.env.OWNER_ID,'⚠️ মিন্টে সমস্যা: '+(job.offerId||'')+'\nকারণ: '+humanError(e)+'\nআজ সফল '+mintHealth.ok+' / ব্যর্থ '+mintHealth.fail+'\nসব ইউজারের হিসাব সেভ করে রাখছি, এখন ঠিক করার চেষ্টা করতেছি।').catch(()=>{});
+        researchOffer(job.offerId).catch(()=>{});
         if(job.jobId){const j=apiJobs.get(job.jobId); if(j)Object.assign(j,{status:'error',error:humanError(e)});} await job.ctx.reply(`❌ Auto Buy Sell stopped.\n${humanError(e)}`, Markup.inlineKeyboard(rows)).catch(() => {});
       }
       finally { releaseMsg(job.ctx.chat.id, job.ctx.__prog); busy.delete(job.uid + ':' + job.s); mintRunning--; pumpQueue(); }
@@ -2863,7 +2953,7 @@ async function apiState() {
   const led = ledgerOf(u);
   return { admin: String(u)===String(OWNER_ID),
     balance: led.bonusUsd, worked: led.walletsWorked, minWithdraw: 0.1, wallets,
-    offers: offers().filter(o => !o.closed).map(o => ({ id: o.id, title: o.title, bonus: bonusFor(o.id), paused: !!o.paused || o.active === false })),
+    offers: offers().filter(o => !o.closed).map(o => ({ id: o.id, title: o.title, bonus: bonusFor(o.id), paused: !!o.paused || o.active === false, detail: o.detail || null, bonusPct: o.bonusPct || null })),
     history: db.prepare('SELECT id, amount, status FROM withdraws WHERE uid=? ORDER BY id DESC LIMIT 10').all(u),
   };
 }
@@ -3203,13 +3293,52 @@ async function shutdown(sig) {
 }
 process.once('SIGINT', () => shutdown('SIGINT'));
 process.once('SIGTERM', () => shutdown('SIGTERM'));
-// Lumao new-offer watcher: notify owner in this bot only
+// Lumao new-offer watcher (Dec 29 order): auto-add new live offers, 30% owner / 70% user profit, full detail
 const seenOffers=new Set();let watcherInit=false;
 async function lumaoWatch(){try{const r=await fetch('https://aiwalletlumao.fun/api/projects');const d=await r.json();
+ const list=offerAdmin.allOffers();
  for(const p of (d.projects||[])){const live=p.live||{};const open=p.status==='live'&&!live.paused&&!live.orders_closed;
-  if(open&&!seenOffers.has(p.id)){seenOffers.add(p.id);
-   if(watcherInit&&process.env.OWNER_ID){const gain=Number(live.net_gain_usdt||0);const msg='🆕 নতুন offer live: '+p.name+'\n\nকিভাবে mint: bot-এ offer add করে user Auto Buy Sell চাপলেই 10 shares mint + auto sell হবে।\nMint cost (10): '+(live.mint_cost10_bnb??'?')+' BNB\nEst. sell: '+(live.est_sell10_bnb??'?')+' BNB\nUser profit: $'+gain.toFixed(2)+' (bonus $'+(live.unit_usdt??'?')+' সহ)\nতোমার profit: referral bonus থেকে, partner না হইলে সরাসরি না, user bonus থেকে share রাখলে ওইটা।\nUser-কে bonus দিতে পারবা: সর্বোচ্চ $'+Math.max(0,gain).toFixed(2)+' পর্যন্ত দিলেও user-এর loss হবে না।\nPool: '+(live.pool_bnb??'?')+' BNB\nSupply: '+Math.round((live.supply_progress||0)*100)+'%\nLink: https://aiwalletlumao.fun/#'+p.id;
-    await bot.telegram.sendMessage(process.env.OWNER_ID,msg).catch(()=>{});}}
-  if(!open)seenOffers.delete(p.id);}
- watcherInit=true;}catch(e){}}
+  if(!open){seenOffers.delete(p.id);continue;}
+  const gain=Number(live.net_gain_usdt||0);
+  const detail={earnPerTask:+(gain*0.7).toFixed(2),avgProfit:+gain.toFixed(2),
+    loss:+(Number(live.est_loss10_bnb||0)*Number(live.bnb_usdt||0)).toFixed(2),
+    costBnb:live.mint_cost10_bnb??null,bnbNeeded:live.mint_cost10_bnb!=null?+(Number(live.mint_cost10_bnb)+0.001).toFixed(4):null,
+    sharesMinted:live.total_minted??live.shares_minted??null,
+    supplyPct:live.supply_progress!=null?+(live.supply_progress*100).toFixed(1):null,
+    tokensLeftPct:live.supply_progress!=null?+((1-live.supply_progress)*100).toFixed(1):null,
+    poolBnb:live.pool_bnb??null,liquidityUsd:live.pool_bnb!=null&&live.bnb_usdt?+(live.pool_bnb*live.bnb_usdt).toFixed(2):null,
+    sellTaxPct:live.sell_tax_bps!=null?live.sell_tax_bps/100:null,
+    mintSellEstUsd:live.est_sell10_bnb!=null&&live.bnb_usdt?+(live.est_sell10_bnb*live.bnb_usdt).toFixed(2):null,
+    resultUsd:+gain.toFixed(2),unitUsdt:live.unit_usdt??null,updatedAt:Date.now()};
+  let o=list.find(z=>z.id===p.id);
+  if(!o){
+    o={id:p.id,title:(p.name||p.id)+' Mint (10 shares)',active:gain>0,ownerOnly:gain<=0,job:'yibin',shares:10,
+      api:'https://aiwalletlumao.fun/x/'+p.id+'/api',bonusPct:70,ownerSharePct:30,profitUsd:+gain.toFixed(2),
+      costBnb:String(live.mint_cost10_bnb??''),link:'https://aiwalletlumao.fun/#'+p.id,detail,autoAdded:true,createdAt:Date.now()};
+    list.push(o);offerAdmin.writeJson(offerAdmin.OFFERS_FILE,list);researchOffer(p.id).catch(()=>{});
+    if(process.env.OWNER_ID){const d=detail;const yn=gain>0?'✅ করা যাবে, লাইভ করে দিছি':'❌ এখন করা যাবে না, প্রফিট নাই বলে লাইভ করি নাই';
+      await bot.telegram.sendMessage(process.env.OWNER_ID,
+      '🆕 নতুন অফার আসছে: '+(p.name||p.id)+'\n━━━━━━━━━━━━━━\n'+
+      '১. করা যাবে কিনা: '+yn+'\n'+
+      '২. মোট প্রফিট: ≈ $'+gain.toFixed(2)+'\n'+
+      '৩. তোমার ভাগ (30%): $'+(gain*0.3).toFixed(2)+'\n'+
+      '৪. ইউজারের ভাগ (70%): $'+(gain*0.7).toFixed(2)+'\n'+
+      '৫. বোনাস (প্রতি ওয়ালেট): $'+(d.unitUsdt??'?')+'\n'+
+      '৬. মিন্ট খরচ (10 shares): '+(d.costBnb??'?')+' BNB\n'+
+      '৭. ওয়ালেটে লাগবে: '+(d.bnbNeeded??'?')+' BNB\n'+
+      '৮. বিক্রিতে ফেরত (আনুমানিক): $'+(d.mintSellEstUsd??'?')+'\n'+
+      '৯. লস: $'+(d.loss??'?')+'\n'+
+      '১০. শেয়ার মিন্ট হইছে: '+(d.sharesMinted??'?')+'\n'+
+      '১১. সাপ্লাই: '+(d.supplyPct??'?')+'% শেষ, '+(d.tokensLeftPct??'?')+'% বাকি\n'+
+      '১২. পুল: '+(d.poolBnb??'?')+' BNB\n'+
+      '১৩. লিকুইডিটি: ≈ $'+(d.liquidityUsd??'?')+'\n'+
+      '১৪. বিক্রির ফি: '+(d.sellTaxPct??'?')+'%\n'+
+      '১৫. শেষ রেজাল্ট: $'+(d.resultUsd??'?')+'\n'+
+      '━━━━━━━━━━━━━━\n🔗 লিংক: https://aiwalletlumao.fun/#'+p.id).catch(()=>{});}
+  }else{
+    o.detail=detail;if(o.autoAdded){o.profitUsd=+gain.toFixed(2);o.costBnb=String(live.mint_cost10_bnb??o.costBnb);}
+    offerAdmin.writeJson(offerAdmin.OFFERS_FILE,list);
+  }
+  seenOffers.add(p.id);}
+ watcherInit=true;}catch(e){console.error('lumaoWatch',e.message)}}
 setInterval(()=>lumaoWatch().catch(()=>{}),60_000).unref?.();lumaoWatch().catch(()=>{});
