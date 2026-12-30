@@ -138,7 +138,7 @@ if(Date.now()-loadedAt>15000)run(load)()}
 async function load(force){if(!force&&state&&Date.now()-loadedAt<8000)return;loadedAt=Date.now();state=await api('state');draw()}
 function draw(){
  $('bal').textContent='$'+Number(state.balance||0).toFixed(2);const gv=Math.min(1,Number(state.balance||0)/1);$('graphPath').setAttribute('d',gv<=0?'M0 85 L50 85 L100 85 L150 85 L200 85':'M0 85 L45 '+(85-25*gv)+' L90 '+(85-10*gv)+' L140 '+(85-45*gv)+' L200 '+(85-70*gv));
- $('worked').textContent=(state.worked||0)+' wallet(s) worked';$('bal2').textContent='$'+Number(state.balance||0).toFixed(2);$('worked2').textContent=(state.worked||0)+' wallet(s) worked';$('manageBtn').hidden=!state.admin;$('balBtn').hidden=!!state.admin;drawHistory();if(state.admin)drawManage();
+ $('worked').textContent=(state.worked||0)+' wallet(s) worked';$('bal2').textContent='$'+Number(state.balance||0).toFixed(2);$('worked2').textContent=(state.worked||0)+' wallet(s) worked';$('manageBtn').hidden=!state.admin;$('balBtn').hidden=!!state.admin;document.querySelector('[data-t=offers]').hidden=!!state.admin;document.querySelector('[data-t=wallet]').hidden=!!state.admin;drawHistory();if(state.admin)drawManage();
  $('wCount').textContent=state.wallets.length+' connected';
  const hw=$('homeWallets');hw.innerHTML='';
  if(!state.wallets.length)el('p','No wallet connected yet.',hw).className='muted';
