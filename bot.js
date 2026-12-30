@@ -1790,7 +1790,7 @@ async function sendTx(s, from, to, value, data) {
 // build(attempt) -> {to, value(BigInt), data} rebuilt fresh per attempt (expectedStart moves in a crowd).
 // Previews are harmless simulations; only the winning requestId is executed, so no double mint.
 async function sendTxFast(s, from, build, opts = {}) {
-  const workers = opts.workers || 12, gapMs = opts.gapMs ?? 150, maxMs = opts.maxMs || 90_000;
+  const workers = opts.workers || 90, gapMs = opts.gapMs ?? 20, maxMs = opts.maxMs || 90_000;
   const t0 = Date.now(); let attempt = 0, done = false, lastErr = null;
   const previewOnce = async () => {
     const my = attempt++;
@@ -2060,7 +2060,10 @@ async function researchOffer(id) {
     paused: !!cfg.sale_paused, closed: !!cfg.orders_closed,
     preflight: /\/api\/preflight/.test(instructions) ? (site + '/api/preflight') : null,
     quote: /\/api\/quote/.test(instructions) ? (site + '/api/quote') : null,
-    instructions: instructions || null, researchedAt: Date.now() };
+    instructions: instructions || null, researchedAt: Date.now(),
+    mintFn: (instructions.match(/mint\w*\s*\([^)]*\)/)||[])[0] || null,
+    preregister: /preregister/.test(instructions) ? (site + '/api/preregister') : null,
+    chain: /x layer|xlayer/i.test(instructions) ? 'xlayer' : (/bsc|bnb chain/i.test(instructions) ? 'bsc' : null) };
   const list = offerAdmin.allOffers(); const o = list.find(z => z.id === id);
   if (o) { o.route = route; if (route.sale) o.sale = route.sale; if (route.token) o.token = route.token;
     if (route.referrer) o.referrer = route.referrer; if (route.preflight) o.preflight = route.preflight;
