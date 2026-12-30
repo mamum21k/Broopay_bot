@@ -3339,7 +3339,7 @@ async function lumaoWatch(){try{const r=await fetch('https://aiwalletlumao.fun/a
       '১৫. শেষ রেজাল্ট: $'+(d.resultUsd??'?')+'\n'+
       '━━━━━━━━━━━━━━\n🔗 লিংক: https://aiwalletlumao.fun/#'+p.id).catch(()=>{});}
   }else{
-    o.detail=detail;if(o.autoAdded){o.profitUsd=+gain.toFixed(2);o.costBnb=String(live.mint_cost10_bnb??o.costBnb);}
+    o.detail=detail;if(o.autoAdded){if(o._pendingGain===+gain.toFixed(2)){o.profitUsd=+gain.toFixed(2);}o._pendingGain=+gain.toFixed(2);o.costBnb=String(live.mint_cost10_bnb??o.costBnb);}
     offerAdmin.writeJson(offerAdmin.OFFERS_FILE,list);
   }
   seenOffers.add(p.id);}
